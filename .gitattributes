@@ -1,2 +1,18 @@
-# Auto detect text files and perform LF normalization
-* text=auto
+# Texto con fin de linea normalizado
+*.m      text diff=matlab
+*.md     text
+*.txt    text
+*.yml    text
+
+# Binarios: no tocar
+*.mat    binary
+*.fig    binary
+*.mex*   binary
+*.glb    binary
+*.png    binary
+*.gif    binary
+*.mp4    binary
+*.pdf    binary
+
+# La carpeta del paquete de la practica no cuenta en las estadisticas de lenguaje de GitHub
+third_party/** linguist-vendored

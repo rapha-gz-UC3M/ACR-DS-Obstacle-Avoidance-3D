@@ -1,0 +1,24 @@
+# --- Resultados generados al ejecutar main.m (se regeneran) ---
+resultados/*
+!resultados/.gitkeep
+
+# --- MATLAB ---
+*.asv
+*.m~
+*.autosave
+slprj/
+*.slxc
+*.mexa64.dbg
+codegen/
+octave-workspace
+
+# --- Sistema operativo / editores ---
+.DS_Store
+Thumbs.db
+desktop.ini
+~$*
+.vscode/
+.idea/
+
+# --- Logs de los solvers (PENLAB/YALMIP los escriben al optimizar) ---
+penm_log.txt
