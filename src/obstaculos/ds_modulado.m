@@ -1,37 +1,61 @@
-function [x_dot, info] = ds_modulado(x, t, f, obstaculos, v_max)
-%DS_MODULADO Evitacion de obstaculos por modulacion del DS (Khansari & Billard 2012).
+function [x_dot, info] = ds_modulado(x, t, f, obstaculos, v_max, opciones)
+%DS_MODULADO Evitacion de obstaculos 3D por modulacion del DS.
 %
-%   [x_dot, info] = ds_modulado(x, t, f, obstaculos, v_max)
+%   [x_dot, info] = ds_modulado(x, t, f, obstaculos, v_max, opciones)
 %
-%   Sistema modulado (con obstaculos moviles):
-%       x_dot = M(x) * ( f(x) - xo_dot ) + xo_dot
-%       M(x)  = prod_k  E_k D_k E_k^-1
-%       E_k   = [ n_k  e1_k  e2_k ]      (normal + base del plano tangente)
-%       D_k   = diag( 1 - w_k/|Gamma_k|^(1/rho),   1 + w_k/|Gamma_k|^(1/rho) (x2) )
+%   Port a MATLAB y extension a 3D de obs_avoidance_interpolation_moving()
+%   y compute_modulation_matrix() (linear_modulations.py, ejercicio 2,
+%   L. Huber), basados en Khansari-Zadeh & Billard (2012) y Huber, Billard
+%   & Slotine (2019):
 %
-%   - El autovalor normal (< 1) frena la componente que apunta al obstaculo
-%     y vale 0 en la frontera -> la frontera es impenetrable.
-%   - Los autovalores tangentes (> 1) aceleran el rodeo.
-%   - Lejos (Gamma -> inf) M -> I y se recupera el DS aprendido, de modo que
-%     se conserva la convergencia al atractor (salvo puntos de silla de medida
-%     nula justo "detras" del obstaculo).
-%   - w_k pondera varios obstaculos:
-%       w_k = prod_{i~=k} (Gamma_i - 1) / ((Gamma_k - 1) + (Gamma_i - 1))
+%   1) Para cada obstaculo k:
+%        - base ortonormal [n, e1, e2]  (n = grad Gamma / |grad Gamma|)
+%        - E_k = [r, e1, e2]   (CEM, por defecto: r = direccion desde el
+%                               punto de referencia; no ortogonal)
+%          E_k = [n, e1, e2]   (OEM: matriz ortogonal original)
+%        - D_k = diag(1 - 1/Gamma^(1/rho),  1 + 1/Gamma^(1/rho) (x2))
+%        - M_k = E_k D_k E_k^-1,    x_dot_k = M_k (f - x_dot_o)
+%   2) Varios obstaculos: interpolacion ponderada de las velocidades
+%      modificadas, MAGNITUD y DIRECCION por separado (la direccion se
+%      interpola en el "espacio kappa" tangente a la esfera unidad en torno
+%      a f/|f|). Pesos  w_k ~ 1/(Gamma_k - 1)^peso_pot, normalizados; si
+%      algun Gamma_k <= 1 (dentro del margen) ese obstaculo pesa 1.
+%      Con un solo obstaculo el resultado es exactamente M f.
+%   3) Obstaculos moviles/giratorios: se modula la velocidad RELATIVA
+%      f - x_dot_o y se le vuelve a sumar x_dot_o, con
+%        x_dot_o = sum_k w_k exp(-(Gamma_k - 1)/sigma_k) (c_dot_k + w_k x (x - c_k))
+%   4) Seguridad: si x esta dentro de la frontera (Gamma < 1) se anade
+%      una velocidad repulsiva a lo largo de la direccion de referencia.
+%   5) Saturacion |x_dot| <= v_max conservando la direccion.
+%
+%   Sin "efecto cola" (opcion 'cola' del obstaculo a false): cuando el
+%   movimiento ya se aleja del obstaculo (coeficiente de f sobre la
+%   direccion de referencia >= 0) no se comprime esa componente.
 %
 %   Entradas
 %     x          : 3x1 posicion
-%     t          : instante [s] (obstaculos moviles)
+%     t          : instante [s]
 %     f          : handle del DS nominal, f(x) -> 3x1
 %     obstaculos : array de structs (crear_obstaculo); vacio = sin obstaculos
 %     v_max      : (opcional) saturacion de la velocidad [m/s]
+%     opciones   : (opcional) struct con
+%                    .metodo    'CEM' (por defecto) | 'OEM'
+%                    .peso_pot  exponente de los pesos (por defecto 2)
+%                    .v_rep     velocidad repulsiva dentro del margen [m/s]
 %
-%   info.Gamma, info.M, info.f (velocidad nominal)
+%   info.f (velocidad nominal), info.Gamma, info.pesos, info.M (si K = 1)
 
-if nargin < 5, v_max = inf; end
+if nargin < 5 || isempty(v_max), v_max = inf; end
+if nargin < 6, opciones = struct(); end
+metodo   = opcion(opciones, 'metodo', 'CEM');
+peso_pot = opcion(opciones, 'peso_pot', 2);
+v_rep    = opcion(opciones, 'v_rep', 0.2);
+
 f_x = f(x);
 K = numel(obstaculos);
 info.f = f_x;
 info.Gamma = zeros(1,K);
+info.pesos = zeros(1,K);
 info.M = eye(3);
 
 if K == 0
@@ -39,53 +63,122 @@ if K == 0
     return
 end
 
-% Gamma, normal y velocidad de cada obstaculo
-Gam = zeros(1,K); nrm = zeros(3,K); vo = zeros(3,K);
+%% Geometria de cada obstaculo y su velocidad en x
+Gam = zeros(1,K); nrm = zeros(3,K); ref = zeros(3,K); vo = zeros(3,K);
 for k = 1:K
-    [Gam(k), nrm(:,k)] = gamma_obstaculo(x, obstaculos(k), t, true);
-    [~, vo(:,k)] = estado_obstaculo(obstaculos(k), t);
+    [Gam(k), nrm(:,k), ~, ref(:,k)] = gamma_obstaculo(x, obstaculos(k), t, true);
+    [c, c_dot, ~, w] = estado_obstaculo(obstaculos(k), t);
+    vo(:,k) = c_dot + cross(w, x - c);
 end
 info.Gamma = Gam;
-Gc = max(Gam, 1 + 1e-6);          % dentro de la frontera -> se satura
 
-% Pesos entre obstaculos
-w = ones(1,K);
-if K > 1
-    for k = 1:K
-        for i = [1:k-1, k+1:K]
-            w(k) = w(k) * (Gc(i)-1) / ((Gc(k)-1) + (Gc(i)-1));
-        end
-    end
-end
+%% Pesos (compute_weights del ejercicio 2, 'inverseGamma')
+pesos = calcular_pesos(Gam, peso_pot);
+info.pesos = pesos;
 
-% Velocidad del obstaculo "equivalente" (media ponderada)
-xo_dot = vo * w(:);
-f_rel  = f_x - xo_dot;
-
-M = eye(3);
+%% Velocidad del obstaculo equivalente y velocidad relativa
+xo_dot = zeros(3,1);
 for k = 1:K
-    n  = nrm(:,k);
-    [e1, e2] = base_tangente(n);
-    E  = [n e1 e2];                     % ortonormal -> E^-1 = E'
-    s  = w(k) / Gc(k)^(1/obstaculos(k).rho);
-    lam_n = 1 - s;
-    lam_t = 1 + s;
-    % Sin efecto cola: si ya nos alejamos del obstaculo no se frena
-    if ~obstaculos(k).cola && (n' * f_rel) >= 0
-        lam_n = 1;
-    end
-    M = M * (E * diag([lam_n lam_t lam_t]) * E');
+    e_k = exp(-(max(Gam(k), 1) - 1) / obstaculos(k).sigma);
+    xo_dot = xo_dot + pesos(k) * e_k * vo(:,k);
 end
-info.M = M;
+f_rel = f_x - xo_dot;
 
-x_dot = saturar(M * f_rel + xo_dot, v_max);
+%% Velocidad modulada por cada obstaculo
+V = zeros(3,K);
+for k = 1:K
+    [M, E] = matriz_modulacion(nrm(:,k), ref(:,k), Gam(k), obstaculos(k), metodo, f_rel);
+    V(:,k) = M * f_rel;
+    if Gam(k) < 1                                   % dentro del margen
+        V(:,k) = V(:,k) + v_rep * ((1/max(Gam(k), 0.2))^5 - 1) * E(:,1);
+    end
+    if K == 1, info.M = M; end
+end
+
+%% Combinacion (interpolacion de magnitud y direccion)
+if K == 1
+    v = V(:,1);
+else
+    v = interpolar_direcciones(V, pesos, f_rel);
+end
+
+x_dot = saturar(v + xo_dot, v_max);
+end
+
+%% =========================================================================
+function [M, E] = matriz_modulacion(n, r, G, obs, metodo, f_rel)
+% compute_modulation_matrix() del ejercicio 2, en 3D
+[e1, e2] = base_tangente(n);               % base ortonormal [n e1 e2]
+switch upper(metodo)
+    case 'OEM'
+        E = [n e1 e2];                     % ortogonal: E^-1 = E'
+    otherwise                              % 'CEM'
+        if r' * n < 0.05                   % r casi tangente: E perderia rango
+            r = n;
+        end
+        E = [r e1 e2];                     % no ortogonal, rango completo
+end
+delta = 1 / max(G, 1)^(1/obs.rho);         % Gamma <= 1 -> delta = 1
+lam_r = 1 - delta;
+lam_t = 1 + delta;
+if ~obs.cola
+    coef = E \ f_rel;                      % f expresado en la base E
+    if coef(1) >= 0                        % ya se aleja del obstaculo
+        lam_r = 1;
+    end
+end
+M = E * diag([lam_r lam_t lam_t]) / E;     % E D E^-1
+end
+
+function w = calcular_pesos(G, pot)
+critico = G <= 1;
+if any(critico)
+    w = double(critico) / sum(critico);
+else
+    w = 1 ./ (G - 1).^pot;
+    w = w / sum(w);
+end
+end
+
+function v = interpolar_direcciones(V, pesos, f_rel)
+% Interpolacion en el espacio de direcciones ("kappa space"), extension a
+% 3D de la del ejercicio 2 (alli solo estaba implementada en 2D).
+nf = norm(f_rel);
+if nf < 1e-9
+    v = V * pesos(:);
+    return
+end
+fn = f_rel / nf;
+[t1, t2] = base_tangente(fn);
+T = [t1 t2];
+K = size(V,2);
+mag = sqrt(sum(V.^2, 1));
+kap = zeros(2,K);
+for k = 1:K
+    if mag(k) < 1e-12, continue; end
+    u  = V(:,k) / mag(k);
+    cth = min(max(u' * fn, -1), 1);
+    kp = T' * u;
+    if norm(kp) > 1e-12
+        kap(:,k) = acos(cth) * kp / norm(kp);
+    end
+end
+m  = mag * pesos(:);
+kk = kap * pesos(:);
+nk = norm(kk);
+if nk > 1e-12
+    d = cos(nk) * fn + sin(nk) / nk * (T * kk);
+else
+    d = fn;
+end
+v = m * d;
 end
 
 function [e1, e2] = base_tangente(n)
 % Dos vectores unitarios ortogonales a n (y entre si)
 [~, i] = min(abs(n));
-v = zeros(3,1); v(i) = 1;
-e1 = cross(n, v); e1 = e1 / norm(e1);
+a = zeros(3,1); a(i) = 1;
+e1 = cross(n, a); e1 = e1 / norm(e1);
 e2 = cross(n, e1);
 end
 
@@ -94,4 +187,8 @@ nv = norm(v);
 if nv > v_max
     v = v * (v_max / nv);
 end
+end
+
+function val = opcion(s, campo, defecto)
+if isfield(s, campo) && ~isempty(s.(campo)), val = s.(campo); else, val = defecto; end
 end

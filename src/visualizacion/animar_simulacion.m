@@ -155,7 +155,7 @@ else
     G.hb = dibujar_brazo_solido(G.robot, q, G.hb);
 end
 for k = 1:numel(G.obs)
-    if ~isempty(G.obs(k).mov) || any(G.obs(k).vel ~= 0)
+    if ~isempty(G.obs(k).mov) || any(G.obs(k).vel ~= 0) || any(G.obs(k).w ~= 0)
         delete(G.hobs{k});
         G.hobs{k} = dibujar_obstaculo(G.obs(k), G.res.t(i), 0.8, true);
     end

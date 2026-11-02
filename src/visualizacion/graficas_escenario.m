@@ -19,7 +19,7 @@ fig = figure('Name', titulo, 'Color', 'w', 'Position', [40 40 1450 780]);
 %% Escena 3D
 subplot(2,3,[1 4]); hold on; grid on; box on
 for k = 1:K
-    if ~isempty(obs(k).mov) || any(obs(k).vel ~= 0)
+    if ~isempty(obs(k).mov) || any(obs(k).vel ~= 0) || any(obs(k).w ~= 0)
         % obstaculo movil: posiciones inicial (tenue) y final
         dibujar_obstaculo(obs(k), t(1), 0.15, false);
         dibujar_obstaculo(obs(k), t(end), 0.8, true);

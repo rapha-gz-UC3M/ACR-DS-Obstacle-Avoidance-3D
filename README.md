@@ -4,13 +4,19 @@
 
 Control reactivo de un brazo de 7 GDL (KUKA LWR 4+) mediante **sistemas dinámicos autónomos** $\dot{x} = f(x)$ aprendidos de demostraciones, con **evitación de obstáculos 3D por modulación** del campo de velocidades: sin replanificar trayectorias y con convergencia global al atractor garantizada por Lyapunov.
 
+El proyecto lleva a 3D y une los dos ejercicios de laboratorio de la asignatura:
+- el **ejercicio 1** (*learning*): aprendizaje de un LPV-DS estable con PC-GMM;
+- el **ejercicio 2** (*obstacle*): modulación del DS alrededor de obstáculos con la matriz basada en un punto de referencia (CEM) de Huber et al.
+
+El ejercicio 2 estaba en Python y solo en 2D. Aquí se ha portado a MATLAB y extendido a 3D.
+
 ![MATLAB](https://img.shields.io/badge/MATLAB-R2016b%2B-orange) ![Licencia](https://img.shields.io/badge/licencia-GPL--3.0-blue)
 
 <p align="center">
   <img src="docs/img/demo_E3.gif" width="49%" alt="E3: cápsula y pared en L cóncava"/>
   <img src="docs/img/demo_E2.gif" width="49%" alt="E2: obstáculo dinámico"/>
 </p>
-<p align="center"><i>Izquierda: el brazo rodea una cápsula inclinada y una pared en L cóncava (E3). Derecha: esquiva una caja que se mueve por la mesa (E2).</i></p>
+<p align="center"><i>Izquierda: el brazo rodea una cápsula inclinada y una pared en L cóncava (E3). Derecha: esquiva una caja que se mueve por la mesa y gira (E2).</i></p>
 
 **Vídeo de demostración:** _(añade aquí el enlace de YouTube)_ · **Memoria:** _(añade aquí el enlace al PDF)_
 
@@ -36,8 +42,8 @@ Control reactivo de un brazo de 7 GDL (KUKA LWR 4+) mediante **sistemas dinámic
 flowchart LR
     A["Demostraciones 3D<br/>(KUKA LWR)"] --> B["PC-GMM"]
     B --> C["LPV-DS estable f(x)<br/>(P-QLF)"]
-    C --> D["Modulación<br/>M(x) = E D E⁻¹"]
-    O["Obstáculos 3D<br/>Γ(x), n(x)"] --> D
+    C --> D["Modulación CEM<br/>M(x) = E D E⁻¹<br/>(ejercicio 2)"]
+    O["Obstáculos 3D<br/>Γ(x), n(x), punto de referencia"] --> D
     D --> E["ẋ_mod saturada<br/>‖ẋ‖ ≤ v_max"]
     E --> F["Cinemática inversa<br/>q̇ = J† [ẋ_mod ; ω] + N q̇₀"]
     R["DS de orientación<br/>SO(3)"] --> F
@@ -47,7 +53,9 @@ flowchart LR
 
 1. **Aprende** un sistema dinámico no lineal globalmente estable (LPV-DS) a partir de demostraciones reales grabadas con un KUKA LWR (dataset *via-point* de `ds-opt`).
 2. **Modela obstáculos 3D** (esferas, elipsoides, cajas redondeadas, cápsulas y formas cóncavas por composición) mediante su función de distancia $\Gamma(x)$.
-3. **Modula** la velocidad del DS cerca de los obstáculos para rodearlos, también si se mueven, y conserva la convergencia al atractor.
+3. **Modula** la velocidad del DS cerca de los obstáculos para rodearlos, también si se mueven o giran, como en el ejercicio 2:
+   - matriz basada en un punto de referencia (CEM), que evita los mínimos locales de la matriz ortogonal original (OEM);
+   - interpolación ponderada entre obstáculos de la magnitud y la dirección de la velocidad.
 4. **Controla el brazo** usando el DS como generador de trayectorias del efector. Se usa cinemática inversa diferencial con límites articulares reales, control de la orientación en SE(3) y evitación con todo el cuerpo del brazo gracias a su redundancia.
 5. **Extra:** controlador de impedancia pasivo con la dinámica completa del robot, capaz de absorber empujones externos.
 
@@ -62,7 +70,7 @@ flowchart LR
 
 ### Ejecución
 ```bash
-git clone https://github.com/<tu-usuario>/<nombre-del-repo>.git
+git clone https://github.com/rapha-gz-UC3M/ACR-DS-Obstacle-Avoidance-3D.git
 ```
 1. Abre MATLAB en la carpeta del repositorio.
 2. Ejecuta **`main.m`** (F5), o por secciones con Ctrl+Enter. El script añade las rutas solo, llamando a `setup_paths.m`.
@@ -82,6 +90,7 @@ git clone https://github.com/<tu-usuario>/<nombre-del-repo>.git
 | `GUARDAR_VIDEO` | `true` / `false` | Graba un `.mp4` de cada animación |
 | `EXPORTAR_GLB` | `true` / `false` | Exporta cada escenario como modelo 3D animado `.glb` + visor `.html` |
 | `V_MAX` | m/s | Saturación de la velocidad cartesiana del efector |
+| `METODO_MOD` | `'CEM'` / `'OEM'` | Matriz de modulación: basada en el punto de referencia (ejercicio 2, por defecto) u ortogonal (Khansari-Zadeh & Billard, 2012) |
 
 **Tiempo de cálculo:** los escenarios cinemáticos (E0–E3) tardan unos segundos cada uno. E4 integra la dinámica completa (`robot.accel`) y tarda de 1 a 3 minutos. Con `INTERACTIVO = true` el script espera a que pulses **Continuar** en cada visor.
 
@@ -98,15 +107,15 @@ git clone https://github.com/<tu-usuario>/<nombre-del-repo>.git
 │   │   ├── load_3D_demos.m           carga de demostraciones 3D
 │   │   ├── learn_lpvds_3D.m          aprendizaje LPV-DS (PC-GMM + P-QLF)
 │   │   ├── crear_ds_lineal.m         DS lineal  ẋ = A(x − x*)
-│   │   ├── integrar_ds.m             integración de Euler de un DS
+│   │   ├── integrar_ds.m             integración Runge-Kutta 4 de un DS
 │   │   ├── analizar_estabilidad.m    Lyapunov: prueba analítica y empírica
 │   │   └── ds_orientacion.m          DS de orientación en SO(3)
 │   ├── obstaculos/               Modelado de obstáculos y modulación
-│   │   ├── crear_obstaculo.m         superelipsoide, cápsula, compuesto (cóncavo)
-│   │   ├── gamma_obstaculo.m         Γ(x), normal n(x) y distancia
-│   │   ├── estado_obstaculo.m        posición/velocidad c(t) de obstáculos móviles
+│   │   ├── crear_obstaculo.m         superelipsoide, cápsula, compuesto (cóncavo), punto de referencia
+│   │   ├── gamma_obstaculo.m         Γ(x), normal n(x), dirección de referencia r(x) y distancia
+│   │   ├── estado_obstaculo.m        pose c(t), R(t) y velocidades de obstáculos móviles/giratorios
 │   │   ├── mov_oscilante.m           trayectoria x_obs(t) de vaivén
-│   │   ├── ds_modulado.m             M(x) = E D E⁻¹, varios obstáculos, saturación
+│   │   ├── ds_modulado.m             CEM/OEM, interpolación entre obstáculos, saturación (port del ejercicio 2)
 │   │   └── puntos_alrededor.m        puntos iniciales arriba/abajo/lados
 │   ├── robot/                    Modelo del brazo
 │   │   ├── crear_robot_lwr.m         KUKA LWR 4+ (D-H, dinámica, límites reales)
@@ -120,6 +129,7 @@ git clone https://github.com/<tu-usuario>/<nombre-del-repo>.git
 │   │   └── simular_robot_ds.m          simulación dinámica (E4)
 │   └── visualizacion/            Figuras, animación y exportación 3D
 │       ├── figura_trayectorias.m     DS nominal vs modulado desde varios puntos
+│       ├── figura_oem_cem.m          comparación OEM vs CEM (mínimos locales)
 │       ├── graficas_escenario.m      figura resumen de cada escenario
 │       ├── animar_simulacion.m       animación + visor 3D interactivo
 │       ├── dibujar_obstaculo.m  dibujar_brazo.m  dibujar_brazo_solido.m  dibujar_gmm3D.m
@@ -148,7 +158,7 @@ git clone https://github.com/<tu-usuario>/<nombre-del-repo>.git
 | **2.1** Estabilidad de Lyapunov, analítica y empírica | `src/ds/analizar_estabilidad.m` | Fig. 2 |
 | **2.2** Obstáculo 3D con $\Gamma(x) \ge 1$ | `src/obstaculos/gamma_obstaculo.m`, `crear_obstaculo.m` | Fig. 3 |
 | **2.2** Normal $n = \nabla\Gamma$ y base ortonormal $[n, e_1, e_2]$ | `gamma_obstaculo.m` (gradiente), `ds_modulado.m` (`base_tangente`) | |
-| **2.3** $M(x) = E D E^{-1}$, $D = \mathrm{diag}(\lambda_1,\lambda_2,\lambda_3)$, $\dot x_{mod} = M f(x)$ | `src/obstaculos/ds_modulado.m` | |
+| **2.3** $M(x) = E D E^{-1}$, $D = \mathrm{diag}(\lambda_1,\lambda_2,\lambda_3)$, $\dot x_{mod} = M f(x)$ | `src/obstaculos/ds_modulado.m`, con $E$ ortogonal (OEM) o basada en el punto de referencia (CEM) | Fig. 5 |
 | **2.4** Escena 3D con atractor, superficie y ≥ 5 trayectorias (encima, debajo, lados) | `src/visualizacion/figura_trayectorias.m` | Fig. 3: 8 trayectorias |
 | **2.4** Control del brazo con $\dot q = J^\dagger(q)\,\dot x_{mod}$ | `src/control/simular_robot_cinematico.m` | Escenarios E0–E3 |
 
@@ -156,10 +166,10 @@ git clone https://github.com/<tu-usuario>/<nombre-del-repo>.git
 
 | Nivel | Extra | Implementación | Evidencia |
 |---|---|---|---|
-| L1 | Varios obstáculos con ponderación por distancia | `ds_modulado.m` (pesos $\omega_k$) | Fig. 4, E1, E3, E4 |
-| L1 | Obstáculo dinámico con trayectoria $x_{obs}(t)$ continua | `mov_oscilante.m`, `ds_modulado.m` | E2 |
+| L1 | Varios obstáculos: interpolación de magnitud y dirección ponderada por $\Gamma$ (ejercicio 2, extendida a 3D) | `ds_modulado.m` | Fig. 4, E1, E3, E4 |
+| L1 | Obstáculo dinámico con trayectoria $x_{obs}(t)$ continua que además gira (velocidad lineal y angular) | `mov_oscilante.m`, `estado_obstaculo.m`, `ds_modulado.m` | E2 |
 | L2 | Saturación de velocidad conservando la dirección, con los **límites reales del LWR 4+** | `ds_modulado.m`, `simular_robot_cinematico.m`, `simular_robot_ds.m` | panel de velocidades de E0–E4 |
-| L2 | Geometrías no esféricas: paralelepípedo, **cápsula** y **cóncava** por composición de elipsoides | `crear_obstaculo.m`, `gamma_obstaculo.m` | Fig. 4, E3 |
+| L2 | Geometrías no esféricas: paralelepípedo, **cápsula** y **cóncava** por composición de elipsoides, con punto de referencia común | `crear_obstaculo.m`, `gamma_obstaculo.m` | Fig. 4, E3 |
 | L3 | Evitación con todo el brazo (no solo el efector) | `repulsion_brazo.m`, en el espacio nulo | curvas "brazo" de E1–E4 |
 | L3 | Control en SE(3) (posición + orientación) | `ds_orientacion.m` | curva θ de E0–E4 |
 | (+) | Control de impedancia pasivo con dinámica completa y perturbación externa | `controlador_pasivo_ds.m`, `simular_robot_ds.m` | E4 |
@@ -194,36 +204,64 @@ porque $\gamma_k \ge 0$ y $\sum_k \gamma_k = 1$. Por tanto $x^*$ es **globalment
 
 ### 2. Obstáculos en $\mathbb{R}^3$
 
-En coordenadas del obstáculo, $\tilde x = R^\top (x - c(t))$:
+En coordenadas del obstáculo, $\tilde x = R(t)^\top (x - c(t))$:
 
 | Tipo | $\Gamma(x)$ |
 |---|---|
-| Elipsoide / esfera ($p_i = 1$), paralelepípedo redondeado ($p_i = 2$–$4$) | $\Gamma = \sum_{i=1}^{3} \left( \tilde x_i / a_i \right)^{2 p_i}$ |
+| Elipsoide / esfera ($p_i = 1$), paralelepípedo redondeado ($p_i = 2$–$4$) | $\Gamma = \sum_{i=1}^{3} \lvert \tilde x_i / a_i \rvert^{2 p_i}$ |
 | Cápsula (segmento $[P_1, P_2]$ y radio $r$) | $\Gamma = \left( d(x, [P_1 P_2]) / r \right)^2$ |
 | Compuesto, p. ej. cóncavo en L | $\Gamma = \min_i \Gamma_i(x)$ |
 
-En todos los casos $\Gamma < 1$ significa dentro, $\Gamma = 1$ en la superficie y $\Gamma > 1$ fuera. A los semiejes se les suma un **margen de seguridad** (el radio de la pinza).
+En todos los casos $\Gamma < 1$ significa dentro, $\Gamma = 1$ en la superficie y $\Gamma > 1$ fuera. A los semiejes se les suma un **margen de seguridad** (el radio de la pinza). Es la misma función que `compute_modulation_matrix()` del ejercicio 2, más la cápsula y la composición.
 
 - **Normal:** $n(x) = \nabla \Gamma / \lVert \nabla \Gamma \rVert$.
-- **Base ortonormal:** $E(x) = [\,n,\ e_1,\ e_2\,]$, con $e_1 \perp n$ y $e_2 = n \times e_1$.
+- **Base ortonormal:** $[\,n,\ e_1,\ e_2\,]$, con $e_1 \perp n$ y $e_2 = n \times e_1$ (plano tangente).
+- **Punto de referencia** $x_r$ dentro del obstáculo (por defecto, el centro) y **dirección de referencia** $r(x) = (x - x_r)/\lVert x - x_r \rVert$. El obstáculo debe ser *star-shaped* respecto a $x_r$: desde $x_r$ cada dirección corta la frontera una sola vez. En la L cóncava, $x_r$ se coloca en la zona común de sus dos partes.
 
 ### 3. Matriz de modulación
 
 ```math
-M(x) = E(x)\,D(x)\,E(x)^{-1}, \qquad
-D(x) = \mathrm{diag}\!\left(1 - \frac{\omega}{\Gamma^{1/\rho}},\ 1 + \frac{\omega}{\Gamma^{1/\rho}},\ 1 + \frac{\omega}{\Gamma^{1/\rho}}\right)
+\dot{x}_{mod} = M(x)\,\big(f(x) - \dot x_o\big) + \dot x_o, \qquad
+M(x) = E(x)\,D(x)\,E(x)^{-1}
 ```
 
 ```math
-\dot{x}_{mod} = M(x)\,\big(f(x) - \dot x_o\big) + \dot x_o
+D(x) = \mathrm{diag}\!\left(1 - \frac{1}{\Gamma^{1/\rho}},\ 1 + \frac{1}{\Gamma^{1/\rho}},\ 1 + \frac{1}{\Gamma^{1/\rho}}\right)
 ```
 
-- El autovalor **normal** vale 0 en la frontera, así que no se puede atravesar. Los **tangenciales** (> 1) aceleran el rodeo.
+Hay dos formas de construir $E$, las de la sesión de laboratorio:
+
+| Matriz | $E(x)$ | Comportamiento |
+|---|---|---|
+| **OEM** (*orthogonal eigenvector matrix*, Khansari-Zadeh & Billard 2012) | $[\,n,\ e_1,\ e_2\,]$, ortogonal | Funciona con esferas. Con obstáculos alargados aparecen **mínimos locales**: sobre una cara plana el flujo desliza hasta el punto donde $f \parallel n$ y se queda parado |
+| **CEM** (*center-based eigenvector matrix*, Huber et al. 2019, ejercicio 2) — **por defecto** | $[\,r,\ e_1,\ e_2\,]$, no ortogonal pero de rango completo | Converge al atractor desde todas partes salvo un conjunto de medida nula, para cualquier obstáculo *star-shaped* |
+
+- El autovalor de la dirección de referencia vale 0 en la frontera, así que no se puede atravesar. Los **tangenciales** (> 1) aceleran el rodeo.
 - Lejos del obstáculo ($\Gamma \to \infty$), $M \to I$ y se recupera el DS aprendido.
-- Sin "efecto cola": cuando el robot ya se aleja del obstáculo ($n^\top f \ge 0$) no se frena.
-- **Varios obstáculos:** $M = \prod_k M_k$, con pesos $\omega_k = \prod_{i \ne k} \frac{\Gamma_i - 1}{(\Gamma_k - 1) + (\Gamma_i - 1)}$.
-- **Obstáculos móviles:** se modula la velocidad relativa al obstáculo, $f - \dot x_o$.
-- **Saturación:** si $\lVert \dot x \rVert > v_{max}$, se escala $\dot x \leftarrow \dot x \, v_{max}/\lVert \dot x \rVert$, lo que conserva la dirección.
+- Sin "efecto cola": si la componente de $f$ sobre $r$ (en la base $E$) ya es positiva, es decir, el robot se aleja, esa dirección no se comprime.
+- Si el robot llega a entrar en el margen ($\Gamma < 1$), se añade una velocidad repulsiva a lo largo de $r$, como en el ejercicio 2.
+
+**Varios obstáculos (interpolación ponderada, ejercicio 2).** No se multiplican las matrices. Cada obstáculo $k$ modula $f$ por separado, $\dot x_k = M_k f$, y se combinan **la magnitud y la dirección por separado**:
+
+```math
+w_k = \frac{(\Gamma_k - 1)^{-2}}{\sum_j (\Gamma_j - 1)^{-2}}, \qquad
+\lVert \dot x \rVert = \sum_k w_k \lVert \dot x_k \rVert, \qquad
+\kappa = \sum_k w_k\, \kappa_k
+```
+
+Si algún $\Gamma_k \le 1$, ese obstáculo pesa 1. La dirección se interpola en el espacio tangente a la esfera unidad alrededor de $\hat f = f/\lVert f \rVert$ ("$\kappa$-space"):
+- cada $\dot x_k$ se representa por $\kappa_k = \arccos(\hat{\dot x}_k^\top \hat f)\, \hat t_k$, con $\hat t_k$ su dirección proyectada en el plano perpendicular a $\hat f$;
+- la dirección resultante es $\cos\lVert\kappa\rVert\,\hat f + \sin\lVert\kappa\rVert\, \kappa/\lVert\kappa\rVert$.
+
+En el código del ejercicio 2 esta interpolación solo estaba implementada en 2D; aquí se ha extendido a 3D con una base del plano perpendicular a $\hat f$.
+
+**Obstáculos móviles y que giran.** Se modula la velocidad relativa al obstáculo y luego se le suma de nuevo:
+
+```math
+\dot x_o = \sum_k w_k\, e^{-(\Gamma_k - 1)/\sigma_k}\, \big(\dot c_k + \omega_k \times (x - c_k)\big)
+```
+
+**Saturación.** Si $\lVert \dot x \rVert > v_{max}$, se escala $\dot x \leftarrow \dot x \, v_{max}/\lVert \dot x \rVert$, lo que conserva la dirección. Las trayectorias de las figuras se integran con Runge-Kutta de 4º orden, como `obs_avoidance_rk4()` del ejercicio 2.
 
 ### 4. Control del brazo (cinemático)
 
@@ -254,8 +292,8 @@ Los obstáculos del robot se colocan **sobre la trayectoria nominal** del DS (a 
 |---|---|---|
 | **E0** | cinemático | DS **sin** modulación (línea base): el brazo atraviesa los obstáculos |
 | **E1** | cinemático | Cilindro + caja: varios obstáculos estáticos |
-| **E2** | cinemático | Caja que va y viene por la mesa (±12 cm, periodo de 5 s) y cruza la trayectoria cuando llega la pinza |
-| **E3** | cinemático | Cápsula inclinada + pared en L cóncava |
+| **E2** | cinemático | Caja que va y viene por la mesa (±12 cm, periodo de 5 s) y gira sobre su eje vertical (0,6 rad/s), cruzando la trayectoria cuando llega la pinza |
+| **E3** | cinemático | Cápsula inclinada + pared en L cóncava (punto de referencia en la esquina interior) |
 | **E4** | pasivo (dinámica) | Cilindro + caja y un empujón de 25 N hacia abajo durante 0,3 s |
 
 En todos los escenarios la pinza empieza apuntando hacia abajo y el DS de orientación la gira 90° sobre su eje mientras se mueve.
@@ -278,30 +316,35 @@ Hay 8 puntos iniciales detrás del obstáculo: encima, debajo, a los lados y en 
 **Fig. 3b** · Elipsoide con un DS lineal (flujo recto: se aprecia mejor el efecto de $M(x)$)
 ![](docs/img/03b_elipsoide_ds_lineal.png)
 
-**Fig. 4** · Cápsula + obstáculo cóncavo en L (composición de elipsoides), combinando dos obstáculos
+**Fig. 4** · Cápsula + obstáculo cóncavo en L (composición de elipsoides), combinando dos obstáculos con la interpolación ponderada
 ![](docs/img/04_capsula_y_concavo.png)
+
+**Fig. 5** · OEM frente a CEM (diapositivas 20–22 de la sesión): elipsoide fino perpendicular al flujo, DS lineal $f = -(x - x^*)$ como en el ejercicio 2, y 25 puntos iniciales detrás del obstáculo. Con la matriz ortogonal, **5 de 25 trayectorias se quedan atascadas** en la cara plana (mínimos locales, en rojo). Con la matriz basada en el punto de referencia **llegan las 25**.
+![](docs/img/05_oem_vs_cem.png)
 
 ### Brazo robótico
 
-Holgura mínima = distancia a la superficie **real** del obstáculo (< 0 significa colisión). En el brazo se descuenta el radio de los eslabones (6 cm). Los resultados son de la ejecución de referencia en MATLAB con el DS aprendido.
+Holgura mínima = distancia a la superficie **real** del obstáculo (< 0 significa colisión). En el brazo se descuenta el radio de los eslabones (6 cm). Resultados con el DS aprendido (K = 7) y la modulación CEM.
 
 | Escenario | Control | ¿Llega al atractor? | Duración | Holgura mín. pinza | Holgura mín. brazo |
 |---|---|---|---|---|---|
-| E0 · sin modulación | cinemático | sí | 10,5 s | **−3,7 / −6,7 cm (colisión)** | **−0,8 / −5,8 cm (colisión)** |
-| E1 · cilindro + caja | cinemático | sí | 7,2 s | 6,3 / 10,8 cm | 10,3 / 11,6 cm |
-| E2 · caja móvil | cinemático | sí | 9,0 s | 6,8 cm | 3,9 cm |
-| E3 · cápsula + pared en L | cinemático | sí | 8,3 s | 6,9 / 9,4 cm | 8,9 / 7,2 cm |
-| E4 · pasivo + empujón de 25 N | pasivo (dinámica) | sí | 8,0 s | 6,3 / 11,0 cm | 10,3 / 11,2 cm |
+| E0 · sin modulación | cinemático | sí | 10,5 s | **−3,6 / −6,7 cm (colisión)** | **−0,8 / −5,9 cm (colisión)** |
+| E1 · cilindro + caja | cinemático | sí | 7,1 s | 6,3 / 10,9 cm | 10,2 / 11,0 cm |
+| E2 · caja móvil y giratoria | cinemático | sí | 8,7 s | 7,6 cm | 5,0 cm |
+| E3 · cápsula + pared en L | cinemático | sí | 7,5 s | 8,3 / 10,1 cm | 11,2 / 8,4 cm |
+| E4 · pasivo + empujón de 25 N | pasivo (dinámica) | sí | 7,9 s | 6,3 / 11,3 cm | 10,2 / 10,8 cm |
 
 - Error final de orientación < 0,4° en todos los escenarios.
 - Ninguna articulación llegó a saturar su límite real de velocidad.
-- En E4 el par máximo fue de 50,8 N·m, por debajo de los 176 N·m de los ejes 1–2.
+- En E4 el par máximo fue de 50,7 N·m, por debajo de los 176 N·m de los ejes 1–2.
 
 | E0 · sin modulación (línea base) | E1 · varios obstáculos estáticos |
 |---|---|
 | ![](docs/img/E0_sin_modulacion.png) | ![](docs/img/E1_obstaculos_estaticos.png) |
-| **E2 · obstáculo dinámico** | **E3 · cápsula + pared en L cóncava** |
+| **E2 · obstáculo móvil y giratorio** | **E3 · cápsula + pared en L cóncava** |
 | ![](docs/img/E2_obstaculo_dinamico.png) | ![](docs/img/E3_capsula_pared_L.png) |
+| **E4 · control pasivo + empujón** | |
+| ![](docs/img/E4_control_pasivo.png) | |
 
 Cada figura muestra:
 - la escena 3D con varias posturas del brazo;
@@ -328,8 +371,9 @@ El exportador `.glb` está escrito en MATLAB puro y no necesita toolboxes. Los a
 
 - **Seguridad del cuerpo del brazo.** Con la tarea en SE(3) (6 GDL) solo queda 1 GDL redundante, así que la repulsión del brazo es limitada. Un obstáculo alto entre la base y la pinza podría llegar a tocar el antebrazo.
 - **Obstáculos "flotantes".** La modulación protege la punta de la pinza. Si un obstáculo no llega a la mesa, el DS podría pasar por debajo y el vástago vertical de la herramienta lo atravesaría. Por eso los obstáculos del robot se apoyan en la mesa.
-- **Obstáculos solapados.** Los pesos $\omega_k$ suponen regiones de seguridad disjuntas. Si se solapan, la modulación se debilita entre ellos y conviene fusionarlos en uno solo.
-- **Concavidades y puntos de silla.** $\Gamma = \min_i \Gamma_i$ funciona mientras la trayectoria no entre en la concavidad. Para concavidades profundas habría que usar la referencia *star-shaped* de Huber et al. (2019). Si $f(x)$ apunta exactamente al centro del obstáculo aparece un punto de silla (conjunto de medida nula).
+- **Convergencia con un DS no lineal.** La CEM garantiza que no se entra en el obstáculo para cualquier DS, pero las garantías de convergencia de Huber et al. (2019) están demostradas para el DS lineal. Con el LPV-DS aprendido, una trayectoria podría quedarse parada junto a un obstáculo; en todas nuestras pruebas llegan al atractor. La guía del ejercicio 2 lo advierte y remite a la evitación por rotación de DS no lineales (Huber, Slotine y Billard), que sería la continuación natural.
+- **Obstáculos que se cortan.** En el ejercicio 2, varios obstáculos que se intersecan comparten un punto de referencia dinámico (`obs_common_section.py`, `obs_dynamic_center_3d.py`). Aquí ese caso se resuelve con un único obstáculo compuesto ($\Gamma = \min_i \Gamma_i$) con punto de referencia fijo en la zona común. No se ha portado el cálculo automático del centro dinámico.
+- **Concavidades profundas y puntos de silla.** La composición solo sirve si el resultado es *star-shaped* respecto a $x_r$; una U profunda no lo es. Además, si $f(x)$ apunta exactamente a $x_r$ hay una línea de silla (conjunto de medida nula).
 - **Perturbaciones fuertes.** La modulación actúa sobre la velocidad *deseada* y no es una restricción dura: un empujón fuerte puede meter la pinza dentro del margen.
 - **Modelo del robot.** La cinemática es la D-H del LWR 4+, pero la dinámica es aproximada (no son parámetros identificados). Los límites de velocidad y par son los que se suelen citar para el LWR 4+ y conviene contrastarlos con la hoja técnica oficial de KUKA.
 
@@ -338,7 +382,7 @@ El exportador `.glb` está escrito en MATLAB puro y no necesita toolboxes. Los a
 ## Uso de IA generativa y código de terceros
 
 **IA generativa.** Este proyecto se desarrolló con la ayuda de **Claude (Anthropic)**, que se usó para:
-- generar y depurar el código MATLAB (modulación 3D, control cinemático y pasivo, visor 3D, exportador glTF);
+- generar y depurar el código MATLAB (port a 3D de la modulación del ejercicio 2, control cinemático y pasivo, visor 3D, exportador glTF);
 - plantear y revisar las formulaciones matemáticas;
 - redactar la documentación.
 
@@ -351,6 +395,11 @@ El exportador `.glb` está escrito en MATLAB puro y no necesita toolboxes. Los a
 
 Proceden del tutorial [epfl-lasa/icra19-lfd-tutorial-exercises](https://github.com/epfl-lasa/icra19-lfd-tutorial-exercises), usado en las sesiones de laboratorio. Los datasets 3D son de `ds-opt`.
 
+**Código en el que se basa la modulación** (no incluido, solo portado): el paquete `exercise2_obstacle` del segundo laboratorio, `dynamic_obstacle_avoidance`, de L. Huber ([hubernikus/dynamic_obstacle_avoidance_python](https://github.com/hubernikus/dynamic_obstacle_avoidance_python), GPL). `ds_modulado.m` reproduce en MATLAB y en 3D:
+- `compute_modulation_matrix()` y `obs_avoidance_interpolation_moving()` (`linear_modulations.py`);
+- `compute_weights()` (`modulation.py`);
+- el tratamiento de la velocidad lineal y angular de los obstáculos de la clase `Obstacle`.
+
 ---
 
 ## Referencias
@@ -358,10 +407,12 @@ Proceden del tutorial [epfl-lasa/icra19-lfd-tutorial-exercises](https://github.c
 1. S. M. Khansari-Zadeh y A. Billard, "Learning stable nonlinear dynamical systems with Gaussian mixture models", *IEEE Transactions on Robotics*, 27(5), 943–957, 2011.
 2. S. M. Khansari-Zadeh y A. Billard, "A dynamical system approach to realtime obstacle avoidance", *Autonomous Robots*, 32(4), 433–454, 2012.
 3. N. Figueroa y A. Billard, "A Physically-Consistent Bayesian Non-Parametric Mixture Model for Dynamical System Learning", *CoRL*, 2018.
-4. L. Huber, A. Billard y N. Figueroa, "Avoidance of Convex and Concave Obstacles with Convergence ensured through Contraction", *IEEE RA-L*, 4(2), 1462–1469, 2019.
+4. L. Huber, A. Billard y J.-J. E. Slotine, "Avoidance of Convex and Concave Obstacles with Convergence ensured through Contraction", *IEEE Robotics and Automation Letters*, 4(2), 1462–1469, 2019.
 5. K. Kronander y A. Billard, "Passive Interaction Control with Dynamical Systems", *IEEE RA-L*, 1(1), 106–113, 2016.
 6. P. Corke, *Robotics Toolbox for MATLAB*, v9.10.
 7. J. Löfberg, "YALMIP: A toolbox for modeling and optimization in MATLAB", *Proc. CACSD*, 2004.
+8. L. Huber, J.-J. E. Slotine y A. Billard, "Avoidance of Concave Obstacles Through Rotation of Nonlinear Dynamics", *IEEE Transactions on Robotics*.
+9. A. Prados, "Lab Session: Obstacle Avoidance applied to Dynamical Systems" y "Guide to exercise 2 (exercise2_obstacle)", *Arquitecturas de Control de Robots*, UC3M, 2026.
 
 ---
 

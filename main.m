@@ -9,11 +9,13 @@
 %   2.1 DS autonomo en R3 + estabilidad de Lyapunov ..... secciones 3 y 5 (fig2)
 %   2.2 Obstaculo 3D: Gamma(x), n(x), base [n e1 e2] .... gamma_obstaculo, ds_modulado
 %   2.3 Matriz de modulacion M = E D E^-1 ............... ds_modulado
+%       (OEM y CEM con punto de referencia, ejercicio 2) . seccion 7b (fig5)
 %   2.4 Escena 3D con >= 5 trayectorias (arriba, abajo,
 %       lados) ........................................... seccion 6 (fig3a, fig3b)
 %       Control del brazo q_dot = J^# x_dot_mod .......... seccion 10 (E0-E3)
 %   EXTRAS
-%   L1 Varios obstaculos (pesos) / obstaculo dinamico ... fig4, E1, E2
+%   L1 Varios obstaculos (interpolacion ponderada) ...... fig4, E1, E3, E4
+%      Obstaculo dinamico (traslacion + rotacion) ....... E2
 %   L2 Saturacion de velocidad (limites reales LWR) ..... ds_modulado, E0-E4
 %      Geometrias no esfericas (caja, capsula, concavo
 %      por composicion de elipsoides) ................... fig4, E3
@@ -50,6 +52,9 @@ INTERACTIVO   = true;         % tras cada animacion: visor 3D (girar camara, pau
 EXPORTAR_GLB  = true;         % guarda cada escenario como modelo 3D animado (.glb + visor .html)
 GUARDAR_VIDEO = true;        % graba un .mp4 de cada animacion (para el video)
 V_MAX         = 0.5;          % saturacion |x_dot| <= V_MAX [m/s] (conserva la direccion)
+METODO_MOD    = 'CEM';        % matriz de modulacion: 'CEM' (punto de referencia, ejercicio 2)
+                              %                       'OEM' (ortogonal, Khansari 2012)
+OPC_MOD       = struct('metodo', METODO_MOD, 'peso_pot', 2);
 
 %% 2) DEMOSTRACIONES -------------------------------------------------------
 [Data, Data_sh, att_demo, x0_demo] = load_3D_demos(ds_opt_dir, DATASET, TRAYECTORIAS, SUBMUESTREO);
@@ -138,18 +143,20 @@ obs_elipsoide = crear_obstaculo(c_el, [0.09; 0.06; 0.05], 'R', rotz(pi/6), ...
     'margen', 0.02, 'nombre', 'elipsoide', 'color', [0.85 0.33 0.10]);
 [x0_al, etq_al] = puntos_alrededor(c_el, att, 0.22, 0.12);
 figura_trayectorias(f, att, obs_elipsoide, x0_al, etq_al, V_MAX, ...
-    sprintf('Elipsoide - DS %s', model.origen));
+    sprintf('Elipsoide - DS %s', model.origen), OPC_MOD);
 guardar_figura(gcf, fullfile(dir_res, 'fig3a_elipsoide_ds.png'));
 % Mismo caso con un DS lineal (flujo recto: el efecto de M(x) se ve claro)
 model_lin = crear_ds_lineal(att);
 figura_trayectorias(model_lin.f, att, obs_elipsoide, x0_al, etq_al, V_MAX, ...
-    'Elipsoide - DS lineal');
+    'Elipsoide - DS lineal', OPC_MOD);
 guardar_figura(gcf, fullfile(dir_res, 'fig3b_elipsoide_ds_lineal.png'));
 
 %% 7) FIGURA 4: VARIOS OBSTACULOS Y GEOMETRIAS NO ESFERICAS (extras L1, L2)
 %   - capsula (segmento + radio)
-%   - obstaculo CONCAVO en L por composicion de dos superelipsoides
-%   La modulacion combina los obstaculos con los pesos w_k.
+%   - obstaculo CONCAVO en L por composicion de dos superelipsoides, con el
+%     punto de referencia en la zona comun de las dos partes (la L es
+%     "star-shaped" respecto a el, condicion de la CEM)
+%   Los dos obstaculos se combinan con la interpolacion ponderada.
 c_cap = punto(0.30);
 obs_capsula = crear_obstaculo(c_cap, [], 'tipo', 'capsula', ...
     'extremos', [-0.10 0.10; -0.03 0.03; 0 0], 'radio', 0.045, ...
@@ -158,11 +165,28 @@ c_L = punto(0.72);
 partes_L(1) = crear_obstaculo([0; 0; 0],        [0.10; 0.035; 0.05], 'potencia', 2);
 partes_L(2) = crear_obstaculo([0.065; 0.08; 0], [0.035; 0.08; 0.05], 'potencia', 2);
 obs_L = crear_obstaculo(c_L, [], 'tipo', 'compuesto', 'partes', partes_L, ...
+    'referencia', [0.065; 0.017; 0], ...
     'margen', 0.02, 'nombre', 'L concava', 'color', [0.30 0.45 0.80]);
 [x0_c, etq_c] = puntos_alrededor(c_cap, att, 0.15, 0.10);
 figura_trayectorias(f, att, [obs_capsula, obs_L], x0_c, etq_c, V_MAX, ...
-    'Capsula + obstaculo concavo (composicion de elipsoides)');
+    'Capsula + obstaculo concavo (composicion de elipsoides)', OPC_MOD);
 guardar_figura(gcf, fullfile(dir_res, 'fig4_formas_complejas.png'));
+
+%% 7b) FIGURA 5: OEM vs CEM (sesion "Obstacle Avoidance applied to DS") ------
+%   Elipsoide delgado y perpendicular al flujo, DS lineal f = -(x - x*) como
+%   en el ejercicio 2 y 25 puntos iniciales detras del obstaculo.
+%   OEM (E = [n e1 e2]) crea minimos locales en la cara plana; CEM
+%   (E = [r e1 e2]) converge en todos los casos.
+u_ = (x0 - att) / norm(x0 - att);
+v_ = cross(u_, [0;0;1]);  v_ = v_ / norm(v_);  w_ = cross(u_, v_);
+obs_fino = crear_obstaculo(att + 0.30*u_, [0.03; 0.14; 0.10], 'R', [u_ v_ w_], ...
+    'margen', 0.02, 'nombre', 'elipsoide fino', 'color', [0.62 0.36 0.36]);
+[a_, b_] = meshgrid(linspace(-0.12, 0.12, 5), linspace(-0.09, 0.09, 5));
+X0_oc = repmat(att + 0.55*u_, 1, 25) + v_*a_(:)' + w_*b_(:)';
+f_radial = @(x) -(x - repmat(att, 1, size(x,2)));
+fprintf('OEM vs CEM (DS lineal, elipsoide fino):\n');
+figura_oem_cem(f_radial, att, obs_fino, X0_oc, V_MAX, 30);
+guardar_figura(gcf, fullfile(dir_res, 'fig5_oem_vs_cem.png'));
 
 %% 8) ESCENA DEL ROBOT: objetos sobre la mesa --------------------------------
 %   Todos los obstaculos del robot se apoyan en la mesa (z = Z_MESA) y
@@ -184,12 +208,13 @@ obs_caja = crear_obstaculo(en_mesa_c(p2), [0.06; 0.06; en_mesa_h(p2)], ...
     'potencia', [2; 2; 4], 'margen', MARGEN, 'nombre', 'caja', 'color', [0.30 0.45 0.80]);
 obs_estaticos = [obs_cilindro, obs_caja];
 
-% E2: caja que va y viene por la mesa (trayectoria x_obs(t) continua),
-% cruzando la trayectoria justo cuando pasaria la pinza
+% E2: caja que va y viene por la mesa (trayectoria x_obs(t) continua) y a la
+% vez gira sobre su eje vertical, cruzando la trayectoria justo cuando
+% pasaria la pinza (como los obstaculos con xd y w del ejercicio 2)
 p3 = punto(0.50);
 obs_movil = crear_obstaculo(en_mesa_c(p3), [0.05; 0.05; en_mesa_h(p3)], 'potencia', [2; 2; 4], ...
     'margen', MARGEN, 'mov', @(t) mov_oscilante(t, en_mesa_c(p3), [0.12; 0; 0], 5, tiempo(0.50)), ...
-    'nombre', 'caja movil', 'color', [0.60 0.20 0.60]);
+    'w', [0; 0; 0.6], 'nombre', 'caja movil', 'color', [0.60 0.20 0.60]);
 
 % E3: capsula inclinada (apoyada en la mesa) + pared en L concava
 p4 = punto(0.30);
@@ -201,6 +226,7 @@ hL = en_mesa_h(p5);
 partes_Lm(1) = crear_obstaculo([0; 0; 0],        [0.08; 0.03; hL], 'potencia', [2; 2; 4]);
 partes_Lm(2) = crear_obstaculo([0.05; 0.07; 0],  [0.03; 0.07; hL], 'potencia', [2; 2; 4]);
 obs_L_mesa = crear_obstaculo(en_mesa_c(p5), [], 'tipo', 'compuesto', 'partes', partes_Lm, ...
+    'referencia', [0.05; 0.015; 0], ...
     'margen', MARGEN, 'nombre', 'pared en L', 'color', [0.30 0.45 0.80]);
 
 %% 9) ROBOT Y CONTROLADORES ---------------------------------------------------
@@ -265,7 +291,7 @@ resultados = {};
 for e = esc(ismember([esc.id], ESCENARIOS))
     fprintf('\n=== %s (control %s) ===\n', e.nombre, e.control);
     if e.modular
-        ds_fun = @(x,t) ds_modulado(x, t, f, e.obs, V_MAX);
+        ds_fun = @(x,t) ds_modulado(x, t, f, e.obs, V_MAX, OPC_MOD);
     else
         ds_fun = @(x,t) ds_modulado(x, t, f, [], V_MAX);
     end

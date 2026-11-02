@@ -1,15 +1,18 @@
-function resumen = figura_trayectorias(f, att, obstaculos, x0s, etiquetas, v_max, titulo)
+function resumen = figura_trayectorias(f, att, obstaculos, x0s, etiquetas, v_max, titulo, opciones)
 %FIGURA_TRAYECTORIAS DS nominal vs DS modulado desde varios puntos iniciales (requisito 2.4).
 %
-%   resumen = figura_trayectorias(f, att, obstaculos, x0s, etiquetas, v_max, titulo)
+%   resumen = figura_trayectorias(f, att, obstaculos, x0s, etiquetas, v_max, titulo, opciones)
+%
+%   opciones: (opcional) se pasan a ds_modulado (p.ej. .metodo = 'OEM').
 %
 %   Dibuja en 3D: atractor, superficie de los obstaculos (y su margen), las
 %   trayectorias del DS SIN modular (discontinuas) y MODULADO (continuas)
 %   desde cada punto de x0s, y una vista lateral. Devuelve, para cada
 %   trayectoria, el minimo de Gamma (real) y si llega al atractor.
 
+if nargin < 8, opciones = struct(); end
 ds_nom = @(x,t) ds_modulado(x, t, f, [], v_max);
-ds_mod = @(x,t) ds_modulado(x, t, f, obstaculos, v_max);
+ds_mod = @(x,t) ds_modulado(x, t, f, obstaculos, v_max, opciones);
 n0 = size(x0s, 2);
 col = lines(n0);
 resumen = struct('etiqueta', etiquetas, 'Gmin_nom', 0, 'Gmin_mod', 0, 'llega', false);
@@ -21,8 +24,8 @@ for vista = 1:2
 end
 hl = zeros(1, n0);
 for i = 1:n0
-    Xn = integrar_ds(ds_nom, x0s(:,i), 0.005, 40, att, 0.005);
-    Xm = integrar_ds(ds_mod, x0s(:,i), 0.005, 40, att, 0.005);
+    Xn = integrar_ds(ds_nom, x0s(:,i), 0.01, 40, att, 0.005);
+    Xm = integrar_ds(ds_mod, x0s(:,i), 0.01, 40, att, 0.005);
     Gn = inf; Gm = inf;
     for k = 1:numel(obstaculos)
         Gn = min(Gn, min(gamma_obstaculo(Xn, obstaculos(k), 0, false)));

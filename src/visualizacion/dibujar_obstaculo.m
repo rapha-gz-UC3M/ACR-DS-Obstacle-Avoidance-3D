@@ -12,7 +12,8 @@ function h = dibujar_obstaculo(obs, t, alpha_cara, dibujar_margen)
 if nargin < 3, alpha_cara = 0.85; end
 if nargin < 4, dibujar_margen = true; end
 
-c = estado_obstaculo(obs, t);
+[c, ~, R] = estado_obstaculo(obs, t);
+obs.R = R;                        % orientacion en el instante t
 h = dibujar_forma(obs, c, 0, obs.color, alpha_cara);
 if dibujar_margen && obs.margen > 0
     h = [h, dibujar_forma(obs, c, obs.margen, obs.color, 0.12)];

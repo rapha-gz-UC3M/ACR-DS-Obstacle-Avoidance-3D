@@ -92,15 +92,24 @@ end
 for o = 1:numel(res.obstaculos)
     ob = res.obstaculos(o);
     movil = ~isempty(ob.mov) || any(ob.vel ~= 0);
-    C = zeros(3, K);
-    for k = 1:K, C(:,k) = estado_obstaculo(ob, t(idx(k))); end
+    gira  = any(ob.w ~= 0);
+    C = zeros(3, K);  Qo = zeros(4, K);
+    for k = 1:K
+        [C(:,k), ~, Rk] = estado_obstaculo(ob, t(idx(k)));
+        Qo(:,k) = rot2quat(Rk * ob.R');            % giro respecto a la pose inicial
+        if k > 1 && dot(Qo(:,k), Qo(:,k-1)) < 0, Qo(:,k) = -Qo(:,k); end
+    end
     capas = {0, 0.9; ob.margen, 0.15};
     for c = 1:2
         if c == 2 && ob.margen <= 0, continue; end
         [G, mi] = glb_malla(G, mallas_obstaculo(ob, capas{c,1}), [ob.color capas{c,2}], ...
                             sprintf('%s_%d', ob.nombre, c));
         [G, nd] = glb_nodo(G, mi, C(:,1), [], sprintf('%s_%d', ob.nombre, c));
-        if movil, G = glb_animar(G, nd, tk, C, []); end
+        if gira
+            G = glb_animar(G, nd, tk, C, Qo);
+        elseif movil
+            G = glb_animar(G, nd, tk, C, []);
+        end
         hijos{end+1} = nd; %#ok<AGROW>
     end
 end
@@ -152,6 +161,25 @@ function [G, nd] = nodo_cilindro_estatico(G, m_cil, p0, p1, r, color, nombre)
 L = norm(p1 - p0);
 [G, mi] = glb_malla(G, escalar_mallas(m_cil, [r r L]), color, nombre);
 [G, nd] = glb_nodo(G, mi, p0, quat_z_a(p1 - p0), nombre);
+end
+
+function q = rot2quat(R)
+% cuaternion [x y z w] de una matriz de rotacion
+tr = trace(R);
+if tr > 0
+    S = sqrt(tr + 1) * 2;
+    q = [(R(3,2)-R(2,3))/S; (R(1,3)-R(3,1))/S; (R(2,1)-R(1,2))/S; S/4];
+elseif R(1,1) > R(2,2) && R(1,1) > R(3,3)
+    S = sqrt(1 + R(1,1) - R(2,2) - R(3,3)) * 2;
+    q = [S/4; (R(1,2)+R(2,1))/S; (R(1,3)+R(3,1))/S; (R(3,2)-R(2,3))/S];
+elseif R(2,2) > R(3,3)
+    S = sqrt(1 + R(2,2) - R(1,1) - R(3,3)) * 2;
+    q = [(R(1,2)+R(2,1))/S; S/4; (R(2,3)+R(3,2))/S; (R(1,3)-R(3,1))/S];
+else
+    S = sqrt(1 + R(3,3) - R(1,1) - R(2,2)) * 2;
+    q = [(R(1,3)+R(3,1))/S; (R(2,3)+R(3,2))/S; S/4; (R(2,1)-R(1,2))/S];
+end
+q = q / norm(q);
 end
 
 function q = quat_z_a(d)
