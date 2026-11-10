@@ -16,6 +16,7 @@
 %   EXTRAS
 %   L1 Varios obstaculos (interpolacion ponderada) ...... fig4, E1, E3, E4
 %      Obstaculo dinamico (traslacion + rotacion) ....... E2
+%      Obstaculo movido con las flechas (tiempo real) ... seccion 10b
 %   L2 Saturacion de velocidad (limites reales LWR) ..... ds_modulado, E0-E4
 %      Geometrias no esfericas (caja, capsula, concavo
 %      por composicion de elipsoides) ................... fig4, E3
@@ -51,6 +52,7 @@ ESTILO_ROBOT  = 'toolbox';    % animacion: 'toolbox' (robot.plot) o 'solido' (ci
 INTERACTIVO   = true;         % tras cada animacion: visor 3D (girar camara, pausa, barra de tiempo)
 EXPORTAR_GLB  = true;         % guarda cada escenario como modelo 3D animado (.glb + visor .html)
 GUARDAR_VIDEO = true;        % graba un .mp4 de cada animacion (para el video)
+E2_TECLADO    = true;         % E2 en tiempo real: el obstaculo movil se mueve con las FLECHAS
 V_MAX         = 0.5;          % saturacion |x_dot| <= V_MAX [m/s] (conserva la direccion)
 METODO_MOD    = 'CEM';        % matriz de modulacion: 'CEM' (punto de referencia, ejercicio 2)
                               %                       'OEM' (ortogonal, Khansari 2012)
@@ -257,6 +259,8 @@ p.dt_cin     = 0.01;    % [s]
 p.lambda_dls = 0.02;    % amortiguamiento de la pseudo-inversa
 p.Kn_cin     = 0.5;     % postura preferida [1/s]
 p.k_rep_cin  = 10;      % repulsion del brazo (velocidad)
+p.a_max      = 1.5;     % aceleracion cartesiana maxima [m/s^2] (suaviza los cambios de velocidad)
+p.alfa_max   = 3.0;     % aceleracion angular maxima [rad/s^2]
 % --- Control PASIVO con dinamica (extra, E4)
 p.dt      = 0.003;      % [s]
 p.lambda1 = 100;        % amortiguamiento a lo largo del flujo [N s/m]
@@ -321,6 +325,28 @@ for e = esc(ismember([esc.id], ESCENARIOS))
         animar_simulacion(robot, res, att, e.nombre, video, ESTILO_ROBOT, Z_MESA, INTERACTIVO);
     end
     resultados{end+1} = res; %#ok<SAGROW>
+end
+
+%% 10b) E2 INTERACTIVO: mover el obstaculo con las flechas ---------------------
+%   Mismo controlador que E2 (DS modulado + q_dot = J^# x_dot_mod), pero la
+%   velocidad del obstaculo la decide el usuario en tiempo real.
+%   Flechas: mover | A/D, W/S: camara | Espacio: pausa | R: reiniciar | Q: salir
+if E2_TECLADO
+    fprintf('\n=== E2 interactivo: haz clic en la figura y usa las flechas (Q para salir) ===\n');
+    pe = p;  pe.dt = p.dt_cin;
+    ri = simulacion_interactiva(robot, f, q0, obs_movil, pe, V_MAX, OPC_MOD, Z_MESA);
+    if numel(ri.t) > 1
+        figure('Name', 'E2 interactivo', 'Color', 'w', 'Position', [100 100 900 500]);
+        subplot(2,1,1); plot(ri.t, 100*ri.dist_ee, 'b-', ri.t, 100*ri.dist_arm, 'r-', 'LineWidth', 1.5);
+        hold on; plot(ri.t([1 end]), [0 0], 'k--'); grid on;
+        ylabel('holgura [cm]'); legend('pinza', 'brazo', 'Location', 'best');
+        title('E2 interactivo: holgura con el obstaculo movido a mano');
+        subplot(2,1,2); plot(ri.t, sqrt(sum(ri.xd.^2,1)), 'b-', 'LineWidth', 1.5); grid on;
+        xlabel('t [s]'); ylabel('|x_{dot}| [m/s]');
+        guardar_figura(gcf, fullfile(dir_res, 'fig_E2_interactivo.png'));
+        fprintf('  holgura minima: pinza %.1f cm | brazo %.1f cm\n', ...
+            100*min(ri.dist_ee(:)), 100*min(ri.dist_arm(:)));
+    end
 end
 
 %% 11) TABLA RESUMEN -----------------------------------------------------------

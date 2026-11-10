@@ -22,6 +22,8 @@ El ejercicio 2 estaba en Python y solo en 2D. Aquí se ha portado a MATLAB y ext
 
 ---
 
+**Memoria del trabajo:** [`docs/memoria/memoria.pdf`](docs/memoria/memoria.pdf)
+
 ## Índice
 1. [Qué hace](#qué-hace)
 2. [Instalación y ejecución](#instalación-y-ejecución)
@@ -44,7 +46,8 @@ flowchart LR
     B --> C["LPV-DS estable f(x)<br/>(P-QLF)"]
     C --> D["Modulación CEM<br/>M(x) = E D E⁻¹<br/>(ejercicio 2)"]
     O["Obstáculos 3D<br/>Γ(x), n(x), punto de referencia"] --> D
-    D --> E["ẋ_mod saturada<br/>‖ẋ‖ ≤ v_max"]
+    K["Teclado (E2 interactivo)<br/>flechas → velocidad del obstáculo"] --> O
+    D --> E["ẋ_mod suavizada y saturada<br/>‖M f‖ ≤ ‖f‖, ‖dv/dt‖ ≤ a_max, ‖ẋ‖ ≤ v_max"]
     E --> F["Cinemática inversa<br/>q̇ = J† [ẋ_mod ; ω] + N q̇₀"]
     R["DS de orientación<br/>SO(3)"] --> F
     G["Repulsión del<br/>cuerpo del brazo"] --> F
@@ -57,7 +60,9 @@ flowchart LR
    - matriz basada en un punto de referencia (CEM), que evita los mínimos locales de la matriz ortogonal original (OEM);
    - interpolación ponderada entre obstáculos de la magnitud y la dirección de la velocidad.
 4. **Controla el brazo** usando el DS como generador de trayectorias del efector. Se usa cinemática inversa diferencial con límites articulares reales, control de la orientación en SE(3) y evitación con todo el cuerpo del brazo gracias a su redundancia.
-5. **Extra:** controlador de impedancia pasivo con la dinámica completa del robot, capaz de absorber empujones externos.
+5. **Suaviza la velocidad**: la pinza no acelera al bordear un obstáculo (el módulo de $M f$ no supera $\lVert f\rVert$) y la velocidad comandada tiene la aceleración limitada.
+6. **Modo interactivo:** en E2 puedes mover el obstáculo dinámico con las **flechas del teclado** mientras el brazo lo esquiva en tiempo real.
+7. **Extra:** controlador de impedancia pasivo con la dinámica completa del robot, capaz de absorber empujones externos.
 
 ---
 
@@ -89,10 +94,11 @@ git clone https://github.com/rapha-gz-UC3M/ACR-DS-Obstacle-Avoidance-3D.git
 | `INTERACTIVO` | `true` / `false` | Visor 3D tras cada animación (girar cámara, pausa, barra de tiempo) |
 | `GUARDAR_VIDEO` | `true` / `false` | Graba un `.mp4` de cada animación |
 | `EXPORTAR_GLB` | `true` / `false` | Exporta cada escenario como modelo 3D animado `.glb` + visor `.html` |
+| `E2_TECLADO` | `true` / `false` | Al final, E2 en tiempo real: el obstáculo móvil se controla con las flechas (ver [E2 interactivo](#e2-interactivo-mover-el-obstáculo-con-las-flechas)) |
 | `V_MAX` | m/s | Saturación de la velocidad cartesiana del efector |
 | `METODO_MOD` | `'CEM'` / `'OEM'` | Matriz de modulación: basada en el punto de referencia (ejercicio 2, por defecto) u ortogonal (Khansari-Zadeh & Billard, 2012) |
 
-**Tiempo de cálculo:** los escenarios cinemáticos (E0–E3) tardan unos segundos cada uno. E4 integra la dinámica completa (`robot.accel`) y tarda de 1 a 3 minutos. Con `INTERACTIVO = true` el script espera a que pulses **Continuar** en cada visor.
+**Tiempo de cálculo:** los escenarios cinemáticos (E0–E3) tardan unos segundos cada uno. E4 integra la dinámica completa (`robot.accel`) y tarda de 1 a 3 minutos. Con `INTERACTIVO = true` el script espera a que pulses **Continuar** en cada visor. Con `E2_TECLADO = true`, al final queda abierta la ventana de E2 interactivo hasta que pulses **Q**.
 
 ---
 
@@ -124,7 +130,7 @@ git clone https://github.com/rapha-gz-UC3M/ACR-DS-Obstacle-Avoidance-3D.git
 │   │   ├── puntos_brazo.m            puntos de los eslabones
 │   │   └── repulsion_brazo.m         repulsión del cuerpo del brazo
 │   ├── control/                  Controladores y simulación
-│   │   ├── simular_robot_cinematico.m  q̇ = J† [ẋ_mod; ω] + N q̇₀  (E0–E3)
+│   │   ├── simular_robot_cinematico.m  q̇ = J† [ẋ_mod; ω] + N q̇₀, límite de aceleración (E0–E3)
 │   │   ├── controlador_pasivo_ds.m     impedancia pasiva basada en DS
 │   │   └── simular_robot_ds.m          simulación dinámica (E4)
 │   └── visualizacion/            Figuras, animación y exportación 3D
@@ -132,6 +138,7 @@ git clone https://github.com/rapha-gz-UC3M/ACR-DS-Obstacle-Avoidance-3D.git
 │       ├── figura_oem_cem.m          comparación OEM vs CEM (mínimos locales)
 │       ├── graficas_escenario.m      figura resumen de cada escenario
 │       ├── animar_simulacion.m       animación + visor 3D interactivo
+│       ├── simulacion_interactiva.m  E2 en tiempo real con el obstáculo movido por teclado
 │       ├── dibujar_obstaculo.m  dibujar_brazo.m  dibujar_brazo_solido.m  dibujar_gmm3D.m
 │       ├── exportar_glb.m            exportador glTF 2.0 (.glb) + visor HTML
 │       ├── mallas_obstaculo.m
@@ -140,7 +147,8 @@ git clone https://github.com/rapha-gz-UC3M/ACR-DS-Obstacle-Avoidance-3D.git
 │   ├── README.md                 Origen y licencias de las dependencias
 │   └── exercise1_learning/       Paquete de la práctica (sin modificar)
 ├── docs/
-│   └── img/                      Figuras y GIF de este README (ejecución de referencia)
+│   ├── img/                      Figuras y GIF de este README (ejecución de referencia)
+│   └── memoria/                  Memoria en PDF y su fuente LaTeX (memoria.tex + img/)
 ├── resultados/                   Salida de main.m (ignorada por git)
 ├── LICENSE
 └── README.md
@@ -168,7 +176,9 @@ git clone https://github.com/rapha-gz-UC3M/ACR-DS-Obstacle-Avoidance-3D.git
 |---|---|---|---|
 | L1 | Varios obstáculos: interpolación de magnitud y dirección ponderada por $\Gamma$ (ejercicio 2, extendida a 3D) | `ds_modulado.m` | Fig. 4, E1, E3, E4 |
 | L1 | Obstáculo dinámico con trayectoria $x_{obs}(t)$ continua que además gira (velocidad lineal y angular) | `mov_oscilante.m`, `estado_obstaculo.m`, `ds_modulado.m` | E2 |
+| L1 | Obstáculo dinámico **controlado con el teclado** en tiempo real | `simulacion_interactiva.m` | E2 interactivo |
 | L2 | Saturación de velocidad conservando la dirección, con los **límites reales del LWR 4+** | `ds_modulado.m`, `simular_robot_cinematico.m`, `simular_robot_ds.m` | panel de velocidades de E0–E4 |
+| L2 | **Suavizado de la velocidad**: sin acelerones al bordear ($\lVert M f\rVert \le \lVert f\rVert$) y aceleración cartesiana limitada | `ds_modulado.m`, `simular_robot_cinematico.m` | Fig. 6 |
 | L2 | Geometrías no esféricas: paralelepípedo, **cápsula** y **cóncava** por composición de elipsoides, con punto de referencia común | `crear_obstaculo.m`, `gamma_obstaculo.m` | Fig. 4, E3 |
 | L3 | Evitación con todo el brazo (no solo el efector) | `repulsion_brazo.m`, en el espacio nulo | curvas "brazo" de E1–E4 |
 | L3 | Control en SE(3) (posición + orientación) | `ds_orientacion.m` | curva θ de E0–E4 |
@@ -236,7 +246,7 @@ Hay dos formas de construir $E$, las de la sesión de laboratorio:
 | **OEM** (*orthogonal eigenvector matrix*, Khansari-Zadeh & Billard 2012) | $[\,n,\ e_1,\ e_2\,]$, ortogonal | Funciona con esferas. Con obstáculos alargados aparecen **mínimos locales**: sobre una cara plana el flujo desliza hasta el punto donde $f \parallel n$ y se queda parado |
 | **CEM** (*center-based eigenvector matrix*, Huber et al. 2019, ejercicio 2) — **por defecto** | $[\,r,\ e_1,\ e_2\,]$, no ortogonal pero de rango completo | Converge al atractor desde todas partes salvo un conjunto de medida nula, para cualquier obstáculo *star-shaped* |
 
-- El autovalor de la dirección de referencia vale 0 en la frontera, así que no se puede atravesar. Los **tangenciales** (> 1) aceleran el rodeo.
+- El autovalor de la dirección de referencia vale 0 en la frontera, así que no se puede atravesar. Los **tangenciales** (> 1) aceleran el rodeo; ver *Rapidez suave* más abajo.
 - Lejos del obstáculo ($\Gamma \to \infty$), $M \to I$ y se recupera el DS aprendido.
 - Sin "efecto cola": si la componente de $f$ sobre $r$ (en la base $E$) ya es positiva, es decir, el robot se aleja, esa dirección no se comprime.
 - Si el robot llega a entrar en el margen ($\Gamma < 1$), se añade una velocidad repulsiva a lo largo de $r$, como en el ejercicio 2.
@@ -261,6 +271,8 @@ En el código del ejercicio 2 esta interpolación solo estaba implementada en 2D
 \dot x_o = \sum_k w_k\, e^{-(\Gamma_k - 1)/\sigma_k}\, \big(\dot c_k + \omega_k \times (x - c_k)\big)
 ```
 
+**Rapidez suave.** Con $\lambda_t = 1 + 1/\Gamma^{1/\rho}$ la componente tangencial se multiplica hasta por 2 en la frontera, y la pinza aceleraba justo al bordear el obstáculo. Por defecto (`limitar_rapidez`) se conserva la **dirección** de $M_k(f - \dot x_o)$ pero su módulo se limita a $\lVert f - \dot x_o \rVert$. Solo cambia la rapidez, no el camino, y la impenetrabilidad se mantiene porque la componente normal solo se reduce.
+
 **Saturación.** Si $\lVert \dot x \rVert > v_{max}$, se escala $\dot x \leftarrow \dot x \, v_{max}/\lVert \dot x \rVert$, lo que conserva la dirección. Las trayectorias de las figuras se integran con Runge-Kutta de 4º orden, como `obs_avoidance_rk4()` del ejercicio 2.
 
 ### 4. Control del brazo (cinemático)
@@ -272,6 +284,7 @@ En el código del ejercicio 2 esta interpolación solo estaba implementada en 2D
 
 - **Orientación (SE(3)):** $\omega_{des} = k_\omega\, \log(R^* R^\top)^\vee = k_\omega\,\theta\,k$. Con $V_o = \theta^2$ se obtiene $\dot\theta = -k_\omega \theta$, es decir, convergencia exponencial.
 - **Espacio nulo** (7 − 6 = 1 GDL redundante): $\dot q_0 = -K_n (q - q_{rest}) + \sum_i J_i^\top F_i$. Aquí $F_i = k_{rep}(d_0 - d_i)\, n_i$ es la repulsión sobre puntos de los eslabones que están a menos de $d_0$ de un obstáculo.
+- **Límite de aceleración:** la velocidad comandada sigue a la del DS con $\lVert \dot v_{cmd} \rVert \le a_{max}$ = 1,5 m/s² (y 3 rad/s² en el giro): $v_{cmd,k} = v_{cmd,k-1} + \mathrm{sat}(\dot x_{mod} - v_{cmd,k-1},\ a_{max}\,\Delta t)$. El robot arranca desde el reposo y los cambios bruscos del campo al entrar en la zona de influencia de un obstáculo se reparten en el tiempo.
 - **Límites reales del LWR 4+:** si algún $|\dot q_i| > \dot q_{i,max}$ (110, 110, 128, 128, 204, 184 y 184 °/s), se escala todo $\dot q$ por el mismo factor.
 
 ### 5. Extra: control de impedancia pasivo (dinámica completa)
@@ -329,14 +342,14 @@ Holgura mínima = distancia a la superficie **real** del obstáculo (< 0 signifi
 | Escenario | Control | ¿Llega al atractor? | Duración | Holgura mín. pinza | Holgura mín. brazo |
 |---|---|---|---|---|---|
 | E0 · sin modulación | cinemático | sí | 10,5 s | **−3,6 / −6,7 cm (colisión)** | **−0,8 / −5,9 cm (colisión)** |
-| E1 · cilindro + caja | cinemático | sí | 7,1 s | 6,3 / 10,9 cm | 10,2 / 11,0 cm |
-| E2 · caja móvil y giratoria | cinemático | sí | 8,7 s | 7,6 cm | 5,0 cm |
-| E3 · cápsula + pared en L | cinemático | sí | 7,5 s | 8,3 / 10,1 cm | 11,2 / 8,4 cm |
-| E4 · pasivo + empujón de 25 N | pasivo (dinámica) | sí | 7,9 s | 6,3 / 11,3 cm | 10,2 / 10,8 cm |
+| E1 · cilindro + caja | cinemático | sí | 8,5 s | 6,3 / 10,8 cm | 10,2 / 10,9 cm |
+| E2 · caja móvil y giratoria | cinemático | sí | 9,0 s | 4,6 cm | 4,6 cm |
+| E3 · cápsula + pared en L | cinemático | sí | 8,8 s | 8,3 / 10,2 cm | 11,2 / 8,4 cm |
+| E4 · pasivo + empujón de 25 N | pasivo (dinámica) | sí | 9,4 s | 6,3 / 11,0 cm | 10,3 / 10,8 cm |
 
 - Error final de orientación < 0,4° en todos los escenarios.
 - Ninguna articulación llegó a saturar su límite real de velocidad.
-- En E4 el par máximo fue de 50,7 N·m, por debajo de los 176 N·m de los ejes 1–2.
+- En E4 el par máximo fue de 51,2 N·m, por debajo de los 176 N·m de los ejes 1–2.
 
 | E0 · sin modulación (línea base) | E1 · varios obstáculos estáticos |
 |---|---|
@@ -353,12 +366,47 @@ Cada figura muestra:
 - el seguimiento de la velocidad del DS;
 - las velocidades articulares normalizadas por su límite real (o los pares, en E4).
 
+### Suavizado de la velocidad
+
+El límite $\lVert M f \rVert \le \lVert f \rVert$ en la modulación y el límite de aceleración del controlador quitan los acelerones al bordear los obstáculos. El camino apenas cambia; a cambio, cada escenario dura algo más de un segundo más y en E2 la holgura baja de 7,6 a 4,6 cm (sigue siendo positiva), porque la pinza sigue al DS con un pequeño retraso.
+
+| Escenario | Velocidad máx. antes → después | Aceleración máx. antes → después (t > 0,3 s) |
+|---|---|---|
+| E1 | 0,39 → 0,28 m/s | 1,87 → 0,85 m/s² |
+| E2 | 0,50 → 0,46 m/s | 5,22 → 1,50 m/s² |
+| E3 | 0,33 → 0,30 m/s | 1,40 → 0,82 m/s² |
+
+En E2 la velocidad máxima casi no baja porque a la del DS se suma la del obstáculo que se acerca: es la que hace falta para apartarse.
+
+**Fig. 6** · Velocidad (arriba) y aceleración (abajo) de la pinza antes (naranja) y después (azul) del suavizado
+![](docs/img/06_suavizado_velocidad.png)
+
+### E2 interactivo: mover el obstáculo con las flechas
+
+Con `E2_TECLADO = true`, al final de `main.m` se abre una ventana en tiempo real con el escenario E2. Haz clic en ella y mueve la caja con las **flechas** (relativas a la cámara: ↑ = hacia dentro de la pantalla). El brazo la esquiva sobre la marcha con el mismo controlador; la velocidad que le das a la caja entra en la modulación como $\dot c$.
+
+| Tecla | Acción |
+|---|---|
+| ← ↑ → ↓ | Mover el obstáculo sobre la mesa (0,15 m/s, arranque y frenada suaves) |
+| A / D, W / S | Girar la cámara (en R2019a+ también con el ratón) |
+| Espacio o P | Pausa |
+| R | Reiniciar el brazo en la postura inicial |
+| Q o Esc | Salir; se guarda `resultados/fig_E2_interactivo.png` con holguras y velocidad |
+
+En la prueba grabada se cortó el paso a la pinza tres veces y el brazo llegó al objetivo con una holgura mínima de 7,4 cm (pinza) y 5,6 cm (brazo).
+
+<p align="center"><img src="docs/img/demo_E2_teclado.gif" width="60%" alt="E2 interactivo"/></p>
+
+**Fig. 7** · Fotograma de la sesión y gráfica de holguras y velocidad
+![](docs/img/07_E2_interactivo.png)
+
 ---
 
 ## Visualización: visor 3D, vídeos y modelos .glb
 
 | Salida | Cómo verla |
 |---|---|
+| **E2 interactivo** (`E2_TECLADO = true`) | Haz clic en la figura y mueve el obstáculo con las flechas. A/D y W/S giran la cámara, Espacio pausa, R reinicia el brazo, Q sale |
 | **Visor interactivo en MATLAB** (`INTERACTIVO = true`) | Arrastra con el ratón para girar la cámara (también durante la animación), usa la rueda para el zoom. Tiene Reproducir/Pausa en bucle, barra de tiempo, vistas predefinidas, órbita automática y velocidad de x0,25 a x2 |
 | **Vídeos** `resultados/anim_E*.mp4` (`GUARDAR_VIDEO = true`) | Si giras la cámara durante la primera reproducción, el giro queda grabado |
 | **Modelos 3D animados** `resultados/anim_E*.glb` + `anim_E*.html` (`EXPORTAR_GLB = true`) | Doble clic en el `.html` abre la escena en el navegador (cámara libre, pausa y velocidad). El `.glb` (glTF 2.0) se abre también en Blender o en [gltf-viewer.donmccurdy.com](https://gltf-viewer.donmccurdy.com) |
@@ -381,12 +429,13 @@ El exportador `.glb` está escrito en MATLAB puro y no necesita toolboxes. Los a
 
 ## Uso de IA generativa y código de terceros
 
-**IA generativa.** Este proyecto se desarrolló con la ayuda de **Claude (Anthropic)**, que se usó para:
-- generar y depurar el código MATLAB (port a 3D de la modulación del ejercicio 2, control cinemático y pasivo, visor 3D, exportador glTF);
-- plantear y revisar las formulaciones matemáticas;
-- redactar la documentación.
+**IA generativa.** Este proyecto se ha desarrollado en colaboración con **Claude (Anthropic, modelo Claude Opus 5.5)**, que se usó para:
+- generar y depurar el código MATLAB: port a 3D de la modulación del ejercicio 2 (OEM/CEM, interpolación, obstáculos móviles), control cinemático y pasivo, suavizado de velocidad, modo interactivo con teclado, visor 3D y exportador glTF;
+- plantear y revisar la formulación matemática (Lyapunov, $\Gamma$, $M = E D E^{-1}$);
+- ejecutar simulaciones de verificación (en Octave) y generar las figuras de `docs/img`;
+- redactar este README y la memoria.
 
-<!-- Completa este apartado con cómo lo habéis usado en el grupo (enunciado, apartado 1). -->
+El autor definió los objetivos y los requisitos, tomó las decisiones de diseño, ejecutó y revisó los resultados en MATLAB y es responsable del contenido entregado.
 
 **Código de terceros** (incluido en [`third_party/`](third_party/README.md) sin modificar):
 - [ds-opt](https://github.com/nbfigueroa/ds-opt) y [phys-gmm](https://github.com/nbfigueroa/phys-gmm), de N. Figueroa (LASA-EPFL);

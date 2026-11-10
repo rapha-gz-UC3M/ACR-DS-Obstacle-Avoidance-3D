@@ -26,7 +26,14 @@ function [x_dot, info] = ds_modulado(x, t, f, obstaculos, v_max, opciones)
 %        x_dot_o = sum_k w_k exp(-(Gamma_k - 1)/sigma_k) (c_dot_k + w_k x (x - c_k))
 %   4) Seguridad: si x esta dentro de la frontera (Gamma < 1) se anade
 %      una velocidad repulsiva a lo largo de la direccion de referencia.
-%   5) Saturacion |x_dot| <= v_max conservando la direccion.
+%   5) Rapidez suave: la matriz M estira la componente tangencial con
+%      lambda_t = 1 + 1/Gamma (hasta x2 en la frontera), lo que acelera el
+%      efector justo al bordear el obstaculo. Con 'limitar_rapidez' (por
+%      defecto) se conserva la DIRECCION de M f pero su modulo no supera
+%      |f|: |x_dot_k| <= |f - x_dot_o|. Solo cambia la rapidez, no el
+%      camino, y la propiedad de impenetrabilidad se mantiene (la componente
+%      normal solo se reduce).
+%   6) Saturacion |x_dot| <= v_max conservando la direccion.
 %
 %   Sin "efecto cola" (opcion 'cola' del obstaculo a false): cuando el
 %   movimiento ya se aleja del obstaculo (coeficiente de f sobre la
@@ -42,6 +49,7 @@ function [x_dot, info] = ds_modulado(x, t, f, obstaculos, v_max, opciones)
 %                    .metodo    'CEM' (por defecto) | 'OEM'
 %                    .peso_pot  exponente de los pesos (por defecto 2)
 %                    .v_rep     velocidad repulsiva dentro del margen [m/s]
+%                    .limitar_rapidez  true (por defecto): |M f| <= |f|
 %
 %   info.f (velocidad nominal), info.Gamma, info.pesos, info.M (si K = 1)
 
@@ -50,6 +58,7 @@ if nargin < 6, opciones = struct(); end
 metodo   = opcion(opciones, 'metodo', 'CEM');
 peso_pot = opcion(opciones, 'peso_pot', 2);
 v_rep    = opcion(opciones, 'v_rep', 0.2);
+lim_rap  = opcion(opciones, 'limitar_rapidez', true);
 
 f_x = f(x);
 K = numel(obstaculos);
@@ -89,6 +98,10 @@ V = zeros(3,K);
 for k = 1:K
     [M, E] = matriz_modulacion(nrm(:,k), ref(:,k), Gam(k), obstaculos(k), metodo, f_rel);
     V(:,k) = M * f_rel;
+    if lim_rap                                      % sin acelerones al bordear
+        nv = norm(V(:,k));  nf = norm(f_rel);
+        if nv > nf, V(:,k) = V(:,k) * (nf / nv); end
+    end
     if Gam(k) < 1                                   % dentro del margen
         V(:,k) = V(:,k) + v_rep * ((1/max(Gam(k), 0.2))^5 - 1) * E(:,1);
     end
