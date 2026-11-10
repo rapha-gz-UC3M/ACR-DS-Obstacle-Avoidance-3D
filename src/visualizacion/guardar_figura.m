@@ -6,6 +6,11 @@ function guardar_figura(fig, ruta)
 %   MATLAB puede generar una imagen en negro; en ese caso basta con volver
 %   a ejecutar ese escenario con el ordenador activo.
 figure(fig);
+% Oculta la barra de herramientas de los ejes (si no, sale en la imagen)
+ejes = findall(fig, 'Type', 'axes');
+for i = 1:numel(ejes)
+    try, ejes(i).Toolbar.Visible = 'off'; catch, end
+end
 drawnow;
 try
     exportgraphics(fig, ruta, 'Resolution', 150);

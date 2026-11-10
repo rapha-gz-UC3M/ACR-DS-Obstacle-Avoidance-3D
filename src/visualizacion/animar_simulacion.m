@@ -79,6 +79,7 @@ setappdata(fig, 'G', G);
 
 %% 1) Primera reproduccion (y grabacion de video)
 vw = [];
+tam_video = [];                          % tamano fijo de los fotogramas del video
 if ~isempty(fichero_video)
     try
         vw = VideoWriter(fichero_video, 'MPEG-4');
@@ -93,7 +94,7 @@ for i = 1:paso:N
     if ~ishandle(fig), return; end
     dibujar_frame(fig, i);
     drawnow;
-    if ~isempty(vw), writeVideo(vw, getframe(fig)); end
+    if ~isempty(vw), tam_video = escribir_fotograma(vw, fig, tam_video); end
 end
 dibujar_frame(fig, N);
 if ~isempty(vw), close(vw); end
@@ -190,4 +191,20 @@ end
 function cb_vel(fig, s)
 v = [0.25 0.5 1 2];
 setappdata(fig, 'vel', v(get(s, 'Value')));
+end
+
+function tam = escribir_fotograma(vw, fig, tam)
+% getframe puede devolver fotogramas de tamano ligeramente distinto (escala
+% de Windows, ventana redimensionada) y VideoWriter exige que todos midan
+% lo mismo: se fija el tamano del primero (par, como pide H.264) y los
+% demas se recortan o se rellenan de blanco hasta ese tamano.
+im = getframe(fig);
+im = im.cdata;
+if isempty(tam)
+    tam = 2 * floor([size(im,1) size(im,2)] / 2);
+end
+out = 255 * ones(tam(1), tam(2), 3, 'uint8');
+h = min(tam(1), size(im,1));  w = min(tam(2), size(im,2));
+out(1:h, 1:w, :) = im(1:h, 1:w, :);
+writeVideo(vw, out);
 end
