@@ -435,7 +435,7 @@ El exportador `.glb` está escrito en MATLAB puro y no necesita toolboxes. Los a
 - ejecutar simulaciones de verificación (en Octave) y generar las figuras de `docs/img`;
 - redactar este README y la memoria.
 
-El autor definió los objetivos y los requisitos, tomó las decisiones de diseño, ejecutó y revisó los resultados en MATLAB y es responsable del contenido entregado.
+Los autores definieron los objetivos y los requisitos, tomaron las decisiones de diseño, ejecutaron y revisaron los resultados en MATLAB y son responsables del contenido entregado.
 
 **Código de terceros** (incluido en [`third_party/`](third_party/README.md) sin modificar):
 - [ds-opt](https://github.com/nbfigueroa/ds-opt) y [phys-gmm](https://github.com/nbfigueroa/phys-gmm), de N. Figueroa (LASA-EPFL);
@@ -468,7 +468,8 @@ Proceden del tutorial [epfl-lasa/icra19-lfd-tutorial-exercises](https://github.c
 ## Autores
 
 - Raphael García Zapata
-<!-- Añade aquí al resto del grupo -->
+- Ignacio González Meléndez
+- Vasil Ivanov Stantchev Raev
 
 Asignatura *Arquitecturas de Control de Robots*, Grado en Ingeniería Robótica, Universidad Carlos III de Madrid. Profesores: Adrián Prados Carrasco y Luis Moreno Lorente.
 
