@@ -22,7 +22,7 @@ El ejercicio 2 estaba en Python y solo en 2D. Aquí se ha portado a MATLAB y ext
 
 ---
 
-**Memoria del trabajo:** [`docs/memoria/memoria.pdf`](docs/memoria/memoria.pdf)
+**Memoria del trabajo:** [`docs/memoria/memoria.pdf`](docs/memoria/memoria.pdf) · **Vídeo de demostración:** [carpeta de Google Drive](https://drive.google.com/drive/folders/1UEdFEteQnF_4jjAYp-ksQAhOEcohuSER)
 
 ## Índice
 1. [Qué hace](#qué-hace)
@@ -429,10 +429,10 @@ El exportador `.glb` está escrito en MATLAB puro y no necesita toolboxes. Los a
 
 ## Uso de IA generativa y código de terceros
 
-**IA generativa.** Este proyecto se ha desarrollado en colaboración con **Claude (Anthropic, modelo Claude Opus 5.5)**, que se usó para:
+**IA generativa.** Este proyecto se ha desarrollado en colaboración con **Claude (Anthropic; modelos Claude Opus 5.5 y Claude Fable 5.2)**, que se usó para:
 - generar y depurar el código MATLAB: port a 3D de la modulación del ejercicio 2 (OEM/CEM, interpolación, obstáculos móviles), control cinemático y pasivo, suavizado de velocidad, modo interactivo con teclado, visor 3D y exportador glTF;
 - plantear y revisar la formulación matemática (Lyapunov, $\Gamma$, $M = E D E^{-1}$);
-- ejecutar simulaciones de verificación (en Octave) y generar las figuras de `docs/img`;
+- ejecutar simulaciones de prueba (en Octave) y generar los GIF y las figuras 6 y 7 de `docs/img`; el resto de figuras son de la ejecución de `main.m` en MATLAB;
 - redactar este README y la memoria.
 
 Los autores definieron los objetivos y los requisitos, tomaron las decisiones de diseño, ejecutaron y revisaron los resultados en MATLAB y son responsables del contenido entregado.

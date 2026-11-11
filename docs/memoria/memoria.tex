@@ -54,14 +54,14 @@
  & Vasil Ivanov Stantchev Raev\\[3pt]
 \textbf{Profesores:} & Adrián Prados Carrasco y Luis Moreno Lorente\\[3pt]
 \textbf{Código (GitHub):} & \url{https://github.com/rapha-gz-UC3M/ACR-DS-Obstacle-Avoidance-3D}\\[3pt]
-\textbf{Vídeo (2--3 min):} & \textcolor{gray}{(añadir enlace)}\\[3pt]
+\textbf{Vídeo (2--3 min):} & \href{https://drive.google.com/drive/folders/1UEdFEteQnF_4jjAYp-ksQAhOEcohuSER}{\nolinkurl{drive.google.com/drive/folders/1UEdFEteQnF_4jjAYp-ksQAhOEcohuSER}}\\[3pt]
 \textbf{Fecha:} & noviembre de 2026
 \end{tabular}
 \end{center}
 \vfill
 \noindent\fbox{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\small
 \textbf{Declaración de uso de IA generativa.} Este trabajo se ha desarrollado en colaboración con
-\textbf{Claude (Anthropic, modelo Claude Opus 5.5)}. Claude ha generado y depurado gran parte del código
+\textbf{Claude (Anthropic; modelos Claude Opus 5.5 y Claude Fable 5.2)}. Claude ha generado y depurado gran parte del código
 MATLAB (port a 3D de la modulación del ejercicio~2, controladores cinemático y pasivo, suavizado de velocidad,
 modo interactivo con teclado, visor y exportador 3D), ha propuesto y revisado la formulación matemática,
 ha ejecutado simulaciones de verificación y ha redactado el README y esta memoria. Los autores han definido los
@@ -283,14 +283,15 @@ E3 & 0,33 $\to$ 0,30 & 1,40 $\to$ 0,82 \\
 discontinua: $a_{max}=1{,}5$~m/s$^2$.}\label{fig:suav}
 \end{figure}
 
-\textbf{4.5 E2 interactivo.} En la prueba grabada se movió la caja con las flechas para cortar el paso a la pinza tres
-veces. El brazo frena, la rodea y llega al objetivo en unos 10~s, con holgura mínima de 7,4~cm (pinza) y 5,6~cm (brazo)
+\textbf{4.5 E2 interactivo.} En la sesión grabada para el vídeo (74~s en MATLAB) se movió la caja con las flechas para
+cortar el paso a la pinza en una docena de pasadas, reiniciando el brazo con R tras cada una. En todas el brazo frena,
+rodea la caja y sigue hacia el objetivo, con una holgura mínima de unos 6~cm en la pinza y 9~cm en el brazo
 (Figura~\ref{fig:int}).
 
 \begin{figure}[!htb]
 \centering
 \includegraphics[width=0.72\linewidth]{img/f_int.png}
-\caption{E2 interactivo: la caja, movida con el teclado, corta el paso a la pinza (izq.); holguras y velocidad de la sesión (dcha.).}\label{fig:int}
+\caption{E2 interactivo: la caja, movida con el teclado, corta el paso a la pinza (izq.); holguras y velocidad de la sesión grabada (dcha.; cada salto es un reinicio del brazo).}\label{fig:int}
 \end{figure}
 
 %% ============================== 5 ==============================
@@ -312,8 +313,8 @@ limitada. La modulación protege la punta: los obstáculos se apoyan en la mesa 
 debajo. Las garantías de convergencia de la CEM están demostradas para DS lineales; con el LPV-DS todas nuestras
 trayectorias convergen, pero no está garantizado. El límite de aceleración introduce un pequeño retraso respecto al DS.
 
-\textbf{Uso de IA y código de terceros.} Desarrollado en colaboración con \textbf{Claude (Anthropic, Claude Opus 5.5)} como
-asistente de programación, formulación, verificación (simulaciones en Octave) y redacción, tal como se declara en la portada.
+\textbf{Uso de IA y código de terceros.} Desarrollado en colaboración con \textbf{Claude (Anthropic; Claude Opus 5.5 y Claude Fable 5.2)} como
+asistente de programación, formulación, verificación (simulaciones de prueba en Octave; los resultados y figuras de esta memoria son de la ejecución de \code{main.m} en MATLAB) y redacción, tal como se declara en la portada.
 Terceros: \code{ds-opt} y \code{phys-gmm} (N.~Figueroa, LASA-EPFL), YALMIP, PENLAB y SeDuMi, incluidos sin modificar desde
 \href{https://github.com/epfl-lasa/icra19-lfd-tutorial-exercises}{epfl-lasa/icra19-lfd-tutorial-exercises}; Robotics
 Toolbox 9.10 (P.~Corke); la modulación porta \code{linear\_modulations.py} y \code{modulation.py} de
