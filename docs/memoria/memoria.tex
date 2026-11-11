@@ -16,9 +16,9 @@
 \usepackage{microtype}
 \usepackage{placeins}
 
-\renewcommand{\figurename}{Figura}
-\renewcommand{\tablename}{Tabla}
-\renewcommand{\refname}{Referencias}
+
+
+
 \setlist{nosep,leftmargin=1.2em}
 \titleformat{\section}{\large\bfseries\sffamily}{\thesection.}{0.5em}{}
 \titleformat{\subsection}{\normalsize\bfseries\sffamily}{\thesubsection}{0.5em}{}
@@ -40,207 +40,207 @@
 \emergencystretch=1.5em
 
 \begin{document}
-%% ============================== PORTADA ==============================
+%% ============================== COVER ==============================
 \thispagestyle{empty}
 \begin{center}
 \vspace*{2.2cm}
-{\sffamily\small UNIVERSIDAD CARLOS III DE MADRID \\ Grado en Ingeniería Robótica}\\[1.6cm]
-{\sffamily\large Arquitecturas de Control de Robots}\\[0.5cm]
+{\sffamily\small UNIVERSIDAD CARLOS III DE MADRID \\ Bachelor's Degree in Robotics Engineering}\\[1.6cm]
+{\sffamily\large Robot Control Architectures}\\[0.5cm]
 {\sffamily\bfseries\LARGE Lab Final Work:\\[0.2cm] 3D Obstacle Avoidance and Control\\[0.1cm] using Dynamical Systems}\\[0.6cm]
-{\large Memoria del trabajo final}\\[1.6cm]
+{\large Final project report}\\[1.6cm]
 \begin{tabular}{rl}
-\textbf{Autores:} & Raphael García Zapata \\
+\textbf{Authors:} & Raphael García Zapata \\
  & Ignacio González Meléndez \\
  & Vasil Ivanov Stantchev Raev\\[3pt]
-\textbf{Profesores:} & Adrián Prados Carrasco y Luis Moreno Lorente\\[3pt]
-\textbf{Código (GitHub):} & \url{https://github.com/rapha-gz-UC3M/ACR-DS-Obstacle-Avoidance-3D}\\[3pt]
-\textbf{Vídeo (2--3 min):} & \href{https://drive.google.com/drive/folders/1UEdFEteQnF_4jjAYp-ksQAhOEcohuSER}{\nolinkurl{drive.google.com/drive/folders/1UEdFEteQnF_4jjAYp-ksQAhOEcohuSER}}\\[3pt]
-\textbf{Fecha:} & noviembre de 2026
+\textbf{Instructors:} & Adrián Prados Carrasco and Luis Moreno Lorente\\[3pt]
+\textbf{Code (GitHub):} & \url{https://github.com/rapha-gz-UC3M/ACR-DS-Obstacle-Avoidance-3D}\\[3pt]
+\textbf{Video (2--3 min):} & \href{https://drive.google.com/drive/folders/1UEdFEteQnF_4jjAYp-ksQAhOEcohuSER}{\nolinkurl{drive.google.com/drive/folders/1UEdFEteQnF_4jjAYp-ksQAhOEcohuSER}}\\[3pt]
+\textbf{Date:} & November 2026
 \end{tabular}
 \end{center}
 \vfill
 \noindent\fbox{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\small
-\textbf{Declaración de uso de IA generativa.} Este trabajo se ha desarrollado en colaboración con
-\textbf{Claude (Anthropic; modelos Claude Opus 5.5 y Claude Fable 5.2)}. Claude ha generado y depurado gran parte del código
-MATLAB (port a 3D de la modulación del ejercicio~2, controladores cinemático y pasivo, suavizado de velocidad,
-modo interactivo con teclado, visor y exportador 3D), ha propuesto y revisado la formulación matemática,
-ha ejecutado simulaciones de verificación y ha redactado el README y esta memoria. Los autores han definido los
-objetivos y los extras, han tomado las decisiones de diseño, han ejecutado y revisado los resultados en MATLAB y son
-responsables del contenido entregado. El código de terceros se detalla en la sección~5.}}
+\textbf{Statement on the use of generative AI.} This work was developed in collaboration with
+\textbf{Claude (Anthropic; models Claude Opus 5.5 and Claude Fable 5.2)}. Claude generated and debugged a large part of the MATLAB
+code (3D port of the modulation from exercise~2, kinematic and passive controllers, velocity smoothing,
+interactive keyboard mode, 3D viewer and exporter), proposed and reviewed the mathematical formulation,
+ran verification simulations and drafted the README and this report. The authors defined the
+objectives and the extras, made the design decisions, ran and reviewed the results in MATLAB and are
+responsible for the submitted content. Third-party code is listed in Section~5.}}
 \newpage
 \setcounter{page}{1}
 
 %% ============================== 1 ==============================
-\section{Introducción y planteamiento del problema}
-Un brazo KUKA LWR~4+ de 7~GDL debe llevar su pinza hasta un objetivo $x^*$ siguiendo un sistema dinámico (DS)
-aprendido de demostraciones y rodear en tiempo real obstáculos 3D estáticos, móviles y cóncavos, sin replanificar.
-Con un DS el movimiento no es una trayectoria en el tiempo sino un campo de velocidades $\dot x=f(x)$: desde cualquier
-posición el robot sabe hacia dónde ir, de modo que un empujón o un obstáculo que se mueve solo obligan a evaluar $f$ en
-otro punto. Para esquivar no se reaprende $f$: se \emph{deforma} localmente con una matriz de modulación $M(x)$ que
-anula la componente de la velocidad que entra en el obstáculo y deja el DS intacto lejos de él.
-La Tabla~\ref{tab:alcance} resume qué se ha hecho de cada punto del enunciado. Todo está en MATLAB y se reproduce con \code{main.m}.
+\section{Introduction and problem statement}
+A 7-DOF KUKA LWR~4+ arm must take its gripper to a target $x^*$ by following a dynamical system (DS)
+learned from demonstrations, while avoiding static, moving and concave 3D obstacles in real time, without replanning.
+With a DS, motion is not a trajectory in time but a velocity field $\dot x=f(x)$: from any
+position the robot knows where to go, so a push or a moving obstacle only requires evaluating $f$ at
+a different point. To avoid obstacles $f$ is not relearned: it is locally \emph{deformed} by a modulation matrix $M(x)$ that
+cancels the velocity component entering the obstacle and leaves the DS untouched far from it.
+Table~\ref{tab:alcance} summarises what was done for each item of the assignment. Everything is in MATLAB and is reproduced with \code{main.m}.
 
 \begin{table}[!htb]
 \centering\small
-\caption{Alcance del trabajo frente al enunciado.}\label{tab:alcance}
-\begin{tabularx}{\linewidth}{@{}p{2.3cm}L@{}}
+\caption{Scope of the work against the assignment.}\label{tab:alcance}
+\begin{tabularx}{\linewidth}{@{}p{2.5cm}L@{}}
 \toprule
-Bloque & Implementación \\ \midrule
-2.1 DS en $\mathbb{R}^3$ & LPV-DS aprendido con PC-GMM + P-QLF (dataset 3D \emph{via-point}, $K=7$); prueba de Lyapunov analítica y empírica \\
-2.2 Obstáculo 3D & $\Gamma(x)$ de superelipsoides, cápsulas y formas compuestas; normal $n=\nabla\Gamma/\|\nabla\Gamma\|$ y base $[n,e_1,e_2]$ \\
-2.3 Modulación & $M=EDE^{-1}$ con matriz ortogonal (OEM) y con punto de referencia (CEM, por defecto) \\
-2.4 Escena y robot & 8 trayectorias alrededor del obstáculo; control del brazo con $\dot q=J^\dagger\dot x_{mod}$ \\
-L1 & Varios obstáculos (interpolación ponderada); obstáculo que se traslada y gira; obstáculo movido \textbf{con las flechas del teclado} en tiempo real \\
-L2 & Saturación con los límites reales del LWR~4+; \textbf{suavizado de la velocidad}; geometrías no esféricas y cóncavas \\
-L3 & Evitación con todo el brazo (espacio nulo); control en SE(3); control pasivo con dinámica completa y perturbación \\
+Item & Implementation \\ \midrule
+2.1 DS in $\mathbb{R}^3$ & LPV-DS learned with PC-GMM + P-QLF (3D \emph{via-point} dataset, $K=7$); analytical and empirical Lyapunov proof \\
+2.2 3D obstacle & $\Gamma(x)$ for superellipsoids, capsules and composite shapes; normal $n=\nabla\Gamma/\|\nabla\Gamma\|$ and basis $[n,e_1,e_2]$ \\
+2.3 Modulation & $M=EDE^{-1}$ with the orthogonal matrix (OEM) and the reference-point matrix (CEM, default) \\
+2.4 Scene and robot & 8 trajectories around the obstacle; arm control with $\dot q=J^\dagger\dot x_{mod}$ \\
+L1 & Multiple obstacles (weighted interpolation); translating and rotating obstacle; obstacle moved \textbf{with the keyboard arrow keys} in real time \\
+L2 & Saturation with the real LWR~4+ limits; \textbf{velocity smoothing}; non-spherical and concave geometries \\
+L3 & Whole-arm avoidance (null space); SE(3) control; passive control with full dynamics and a disturbance \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 %% ============================== 2 ==============================
-\section{Formulación matemática en $\mathbb{R}^3$}
-\subsection{Sistema dinámico estable (2.1)}
-El LPV-DS es una mezcla de sistemas lineales ponderada por las probabilidades a posteriori $\gamma_k$ de un PC-GMM~[3]:
+\section{Mathematical formulation in $\mathbb{R}^3$}
+\subsection{Stable dynamical system (2.1)}
+The LPV-DS is a mixture of linear systems weighted by the posterior probabilities $\gamma_k$ of a PC-GMM~[3]:
 \begin{equation}
 \dot x = f(x)=\sum_{k=1}^{K}\gamma_k(x)\,(A_kx+b_k),\qquad \gamma_k\ge 0,\ \ \textstyle\sum_k\gamma_k=1 .
 \end{equation}
-$A_k$ y $b_k$ salen de una optimización semidefinida (YALMIP + PENLAB) con las restricciones P-QLF
-$A_k^\top P+PA_k\prec 0$, $b_k=-A_kx^*$. Con $V(x)=(x-x^*)^\top P(x-x^*)$:
+$A_k$ and $b_k$ come from a semidefinite optimisation (YALMIP + PENLAB) under the P-QLF constraints
+$A_k^\top P+PA_k\prec 0$, $b_k=-A_kx^*$. With $V(x)=(x-x^*)^\top P(x-x^*)$:
 \begin{equation}
 \dot V=\sum_k\gamma_k(x)\,(x-x^*)^\top\big(A_k^\top P+PA_k\big)(x-x^*)<0\quad\forall x\neq x^* ,
 \end{equation}
-luego $x^*$ es globalmente asintóticamente estable. Se verifica también numéricamente (§4.1).
+so $x^*$ is globally asymptotically stable. This is also verified numerically (§4.1).
 
-\subsection{Obstáculo, normal y base (2.2)}
-En coordenadas del obstáculo, $\tilde x=R(t)^\top(x-c(t))$. $\Gamma<1$ es dentro, $\Gamma=1$ la superficie y $\Gamma>1$ fuera;
-a los semiejes se suma un margen de seguridad (6~cm en el robot):
+\subsection{Obstacle, normal and basis (2.2)}
+In obstacle coordinates, $\tilde x=R(t)^\top(x-c(t))$. $\Gamma<1$ is inside, $\Gamma=1$ the surface and $\Gamma>1$ outside;
+a safety margin is added to the semi-axes (6~cm for the robot):
 \begin{equation}
-\Gamma_{\text{superelip.}}=\sum_{i=1}^{3}\Big|\frac{\tilde x_i}{a_i}\Big|^{2p_i},\qquad
-\Gamma_{\text{cápsula}}=\Big(\frac{d(x,[P_1P_2])}{r}\Big)^2,\qquad
-\Gamma_{\text{compuesto}}=\min_i\Gamma_i(x).
+\Gamma_{\text{superellip.}}=\sum_{i=1}^{3}\Big|\frac{\tilde x_i}{a_i}\Big|^{2p_i},\qquad
+\Gamma_{\text{capsule}}=\Big(\frac{d(x,[P_1P_2])}{r}\Big)^2,\qquad
+\Gamma_{\text{composite}}=\min_i\Gamma_i(x).
 \end{equation}
-$p_i=1$ da elipsoides y $p_i=2$--$4$ cajas y cilindros redondeados; la composición permite una pared en L cóncava.
-La normal es $n=\nabla\Gamma/\|\nabla\Gamma\|$ y el plano tangente lo generan $e_1\perp n$ y $e_2=n\times e_1$, de modo que
-$[n,e_1,e_2]$ es ortonormal. Cada obstáculo tiene un punto de referencia interior $x_r$ y la dirección
-$r(x)=(x-x_r)/\|x-x_r\|$; debe ser \emph{star-shaped} respecto a $x_r$.
+$p_i=1$ gives ellipsoids and $p_i=2$--$4$ rounded boxes and cylinders; composition allows a concave L-shaped wall.
+The normal is $n=\nabla\Gamma/\|\nabla\Gamma\|$ and the tangent plane is spanned by $e_1\perp n$ and $e_2=n\times e_1$, so
+$[n,e_1,e_2]$ is orthonormal. Each obstacle has an interior reference point $x_r$ and the direction
+$r(x)=(x-x_r)/\|x-x_r\|$; it must be \emph{star-shaped} with respect to $x_r$.
 
-\subsection{Matriz de modulación (2.3) y extensiones}
+\subsection{Modulation matrix (2.3) and extensions}
 \begin{equation}
 \dot x_{mod}=M(x)\big(f(x)-\dot x_o\big)+\dot x_o,\qquad M=E\,D\,E^{-1},\qquad
 D=\operatorname{diag}\!\Big(1-\tfrac{1}{\Gamma^{1/\rho}},\ 1+\tfrac{1}{\Gamma^{1/\rho}},\ 1+\tfrac{1}{\Gamma^{1/\rho}}\Big).
 \end{equation}
-En la frontera el primer autovalor es 0 y la velocidad no puede atravesarla; lejos ($\Gamma\to\infty$) $M\to I$ y se
-recupera $f$. Se han implementado las dos matrices de la sesión de laboratorio: \textbf{OEM}, $E=[n,e_1,e_2]$ ortogonal~[1],
-que crea mínimos locales en caras planas (el flujo se para donde $f\parallel n$); y \textbf{CEM}, $E=[r,e_1,e_2]$~[2], no
-ortogonal pero de rango completo, que converge desde todas partes salvo un conjunto de medida nula. Sin efecto cola:
-si la componente de $f$ sobre la primera dirección ya es positiva no se comprime. Dentro del margen se añade una
-velocidad repulsiva a lo largo de $r$.
+On the boundary the first eigenvalue is 0 and the velocity cannot cross it; far away ($\Gamma\to\infty$) $M\to I$ and
+$f$ is recovered. Both matrices from the lab session are implemented: \textbf{OEM}, $E=[n,e_1,e_2]$, orthogonal~[1],
+which creates local minima on flat faces (the flow stops where $f\parallel n$); and \textbf{CEM}, $E=[r,e_1,e_2]$~[2], not
+orthogonal but full rank, which converges from everywhere except a set of measure zero. No tail effect:
+if the component of $f$ along the first direction is already positive it is not compressed. Inside the margin a
+repulsive velocity along $r$ is added.
 
-\textbf{Varios obstáculos.} Cada obstáculo modula por separado, $\dot x_k=M_kf$, y se interpolan módulo y dirección con
-$w_k\propto(\Gamma_k-1)^{-2}$ (pesa 1 el que tenga $\Gamma\le1$). La dirección se interpola en el espacio $\kappa$ tangente a la
-esfera unidad en torno a $\hat f$; en el código del ejercicio~2 solo existía en 2D y aquí se ha extendido a 3D.
+\textbf{Multiple obstacles.} Each obstacle modulates separately, $\dot x_k=M_kf$, and magnitude and direction are interpolated with
+$w_k\propto(\Gamma_k-1)^{-2}$ (an obstacle with $\Gamma\le1$ takes weight 1). The direction is interpolated in the $\kappa$-space tangent to the
+unit sphere around $\hat f$; in the exercise~2 code this existed only in 2D and has been extended to 3D here.
 
-\textbf{Obstáculos móviles y que giran.} Se modula la velocidad relativa y se suma la del obstáculo,
+\textbf{Moving and rotating obstacles.} The relative velocity is modulated and the obstacle velocity is added back,
 $\dot x_o=\sum_k w_k\,e^{-(\Gamma_k-1)/\sigma_k}\big(\dot c_k+\omega_k\times(x-c_k)\big)$.
 
-\textbf{Rapidez suave y saturación.} Los autovalores tangenciales (hasta 2 en la frontera) aceleraban la pinza justo al
-bordear. Ahora se conserva la dirección de $M_k(f-\dot x_o)$ pero su módulo se limita a $\|f-\dot x_o\|$: la componente
-normal solo se reduce, así que la impenetrabilidad se mantiene. Después se satura $\|\dot x\|\le v_{max}=0{,}5$~m/s
-conservando la dirección.
+\textbf{Smooth speed and saturation.} The tangential eigenvalues (up to 2 on the boundary) used to speed the gripper up right
+while skirting the obstacle. Now the direction of $M_k(f-\dot x_o)$ is kept but its magnitude is capped at $\|f-\dot x_o\|$: the normal
+component is only reduced, so impenetrability is preserved. Finally $\|\dot x\|\le v_{max}=0.5$~m/s is enforced,
+keeping the direction.
 
 %% ============================== 3 ==============================
-\section{Implementación y algoritmo}
-El código se organiza en \code{src/ds}, \code{src/obstaculos}, \code{src/robot}, \code{src/control} y
-\code{src/visualizacion}. El aprendizaje usa sin modificar \code{ds-opt}, \code{phys-gmm}, YALMIP y PENLAB del primer
-laboratorio; \code{ds\_modulado.m} es un port a MATLAB y a 3D de \code{linear\_modulations.py} del segundo (L.~Huber).
-La Figura~\ref{fig:arq} muestra el flujo de datos.
+\section{Implementation and algorithm}
+The code is organised in \code{src/ds}, \code{src/obstaculos}, \code{src/robot}, \code{src/control} and
+\code{src/visualizacion}. Learning uses \code{ds-opt}, \code{phys-gmm}, YALMIP and PENLAB from the first
+lab unmodified; \code{ds\_modulado.m} is a MATLAB and 3D port of \code{linear\_modulations.py} from the second lab (L.~Huber).
+Figure~\ref{fig:arq} shows the data flow.
 
 \begin{figure}[!htb]
 \centering
 \includegraphics[width=0.66\linewidth]{img/f_arq.png}
-\caption{Arquitectura. La fila central se calcula una vez (aprendizaje); modulación, suavizado y cinemática inversa se
-ejecutan en cada paso de control con la posición actual de la pinza y de los obstáculos.}\label{fig:arq}
+\caption{Architecture. The middle row is computed once (learning); modulation, smoothing and inverse kinematics run
+at every control step with the current position of the gripper and the obstacles.}\label{fig:arq}
 \end{figure}
 
-\textbf{Bucle de control cinemático} (\code{simular\_robot\_cinematico.m}, $\Delta t=10$~ms):
+\textbf{Kinematic control loop} (\code{simular\_robot\_cinematico.m}, $\Delta t=10$~ms):
 \begin{enumerate}
-\item Cinemática directa: posición $x$ y orientación $R$ de la pinza y jacobiano $J(q)$ del LWR~4+ (D-H, Robotics Toolbox).
-\item Para cada obstáculo: $\Gamma$, $n$, $r$ y velocidad del obstáculo en $x$; DS modulado $\dot x_{mod}$ (§2.3) y DS de
-orientación $\omega=k_\omega\log(R^*R^\top)^\vee$, que gira la pinza $90^\circ$ (con $V_o=\theta^2$, $\dot\theta=-k_\omega\theta$).
-\item Límite de aceleración: $v_{cmd,k}=v_{cmd,k-1}+\operatorname{sat}(\dot x_{mod}-v_{cmd,k-1},\,a_{max}\Delta t)$ con
-$a_{max}=1{,}5$~m/s$^2$ (3~rad/s$^2$ en giro). El robot arranca del reposo y los saltos del campo al entrar en la zona de
-influencia se reparten en el tiempo.
-\item Cinemática inversa con pseudo-inversa amortiguada y tarea secundaria en el espacio nulo (1~GDL redundante):
-postura preferida + repulsión $J_i^\top F_i$ de los puntos de los eslabones a menos de 10~cm de un obstáculo,
+\item Forward kinematics: gripper position $x$ and orientation $R$, and Jacobian $J(q)$ of the LWR~4+ (D-H, Robotics Toolbox).
+\item For each obstacle: $\Gamma$, $n$, $r$ and the obstacle velocity at $x$; modulated DS $\dot x_{mod}$ (§2.3) and orientation
+DS $\omega=k_\omega\log(R^*R^\top)^\vee$, which rotates the gripper by $90^\circ$ (with $V_o=\theta^2$, $\dot\theta=-k_\omega\theta$).
+\item Acceleration limit: $v_{cmd,k}=v_{cmd,k-1}+\operatorname{sat}(\dot x_{mod}-v_{cmd,k-1},\,a_{max}\Delta t)$ with
+$a_{max}=1.5$~m/s$^2$ (3~rad/s$^2$ in rotation). The robot starts from rest and the jumps of the field when entering an obstacle's
+zone of influence are spread over time.
+\item Inverse kinematics with a damped pseudo-inverse and a secondary null-space task (1 redundant DOF):
+preferred posture + repulsion $J_i^\top F_i$ of link points closer than 10~cm to an obstacle,
 \begin{equation}
 \dot q=J^{\#}(q)\begin{bmatrix}v_{cmd}\\ \omega_{cmd}\end{bmatrix}+\big(I-J^{+}J\big)\dot q_0,\qquad J^{\#}=J^\top(JJ^\top+\lambda^2I)^{-1}.
 \end{equation}
-\item Saturación con los límites reales del LWR~4+ (110, 110, 128, 128, 204, 184, 184~$^\circ$/s) escalando todo $\dot q$
-por el mismo factor; integración $q\leftarrow q+\dot q\,\Delta t$ y límites articulares.
+\item Saturation with the real LWR~4+ limits (110, 110, 128, 128, 204, 184, 184~$^\circ$/s), scaling the whole $\dot q$
+by the same factor; integration $q\leftarrow q+\dot q\,\Delta t$ and joint limits.
 \end{enumerate}
 
-\textbf{Control pasivo con dinámica (E4).} Como extra, el DS es la referencia de un controlador de impedancia pasivo~[4]:
-$\tau=J_p^\top D(x)(\dot x_{mod}-\dot x)+J_o^\top D_o(\omega^*-\omega)+N\tau_0+g(q)+C(q,\dot q)\dot q$, con
-amortiguamiento de 100~N\,s/m a lo largo del flujo y 150~N\,s/m en perpendicular. Se integra \code{robot.accel}
-($\Delta t=3$~ms) y los pares se saturan con los límites reales (176/176/100/100/100/38/38~N\,m). Sin rigidez hacia
-una trayectoria: tras un empujón el DS da la nueva velocidad desde donde esté el robot.
+\textbf{Passive control with dynamics (E4).} As an extra, the DS is the reference of a passive impedance controller~[4]:
+$\tau=J_p^\top D(x)(\dot x_{mod}-\dot x)+J_o^\top D_o(\omega^*-\omega)+N\tau_0+g(q)+C(q,\dot q)\dot q$, with
+damping of 100~N\,s/m along the flow and 150~N\,s/m perpendicular to it. \code{robot.accel} is integrated
+($\Delta t=3$~ms) and torques are saturated with the real limits (176/176/100/100/100/38/38~N\,m). There is no stiffness towards
+a trajectory: after a push the DS gives the new velocity from wherever the robot is.
 
-\textbf{E2 interactivo} (\code{simulacion\_interactiva.m}). El mismo bucle se ejecuta en tiempo real (fotogramas de
-40~ms, 4 pasos de control cada uno). Las flechas fijan la velocidad deseada del obstáculo (0,15~m/s) en ejes de la cámara
-(«arriba» = hacia dentro de la pantalla); un filtro de primer orden ($\tau=0{,}25$~s) la hace continua y se entrega a
-la modulación como $\dot c$. A/D y W/S giran la cámara, Espacio pausa, R reinicia el brazo y Q sale guardando una gráfica
-de holguras y velocidad.
+\textbf{Interactive E2} (\code{simulacion\_interactiva.m}). The same loop runs in real time (40~ms frames,
+4 control steps each). The arrow keys set the desired obstacle velocity (0.15~m/s) in camera axes
+(``up'' = into the screen); a first-order filter ($\tau=0.25$~s) makes it continuous and it is passed to
+the modulation as $\dot c$. A/D and W/S rotate the camera, Space pauses, R resets the arm and Q quits, saving a plot
+of clearances and speed.
 
-\textbf{Visualización.} Cada escenario se anima con \code{robot.plot} en un visor 3D con cámara libre, pausa y barra de
-tiempo, se graba en \code{.mp4} y se exporta como modelo glTF animado (\code{.glb} + visor \code{.html}).
+\textbf{Visualisation.} Each scenario is animated with \code{robot.plot} in a 3D viewer with free camera, pause and time
+slider, recorded as \code{.mp4} and exported as an animated glTF model (\code{.glb} + \code{.html} viewer).
 
 %% ============================== 4 ==============================
-\section{Resultados y análisis de trayectorias}
-Todas las trayectorias moduladas llegan al atractor sin entrar en ningún obstáculo; sin modulación (E0) el brazo los atraviesa.
+\section{Results and trajectory analysis}
+All modulated trajectories reach the attractor without entering any obstacle; without modulation (E0) the arm goes through them.
 
-\textbf{4.1 DS y estabilidad.} El PC-GMM encuentra $K=7$ componentes (5 demostraciones, 1194 puntos); el RMSE de
-velocidad sobre las demostraciones es 0,052~m/s y la similitud coseno media 0,86. La condición analítica se cumple,
-$\max_k\lambda_{max}(A_k^\top P+PA_k)=-10^{-3}<0$; $\dot V<0$ en el 100\,\% de 4000 puntos aleatorios y $V(x(t))$
-decrece monótonamente a 0 en las 8 trayectorias simuladas. (Figura~\ref{fig:ds}).
-
-\begin{figure}[!htb]
-\centering
-\begin{subfigure}{0.3\linewidth}\includegraphics[width=\linewidth]{img/f_ds.png}\caption{Demostraciones (gris), gaussianas y flujo del DS.}\end{subfigure}\hfill
-\begin{subfigure}{0.62\linewidth}\includegraphics[width=\linewidth]{img/f_lyap.png}\caption{$V(x(t))/V(x_0)$, $\dot V$ y $\lambda_{max}(A_k^\top P+PA_k)$ por componente.}\end{subfigure}
-\caption{DS aprendido (PC-GMM + P-QLF, $K=7$) y verificación de la estabilidad de Lyapunov.}\label{fig:ds}
-\end{figure}
-
-\textbf{4.2 Evitación (2.2--2.4).} En la Figura~\ref{fig:tray}a, ocho puntos iniciales detrás de un elipsoide (encima,
-debajo, a los lados y en diagonal) siguen el DS modulado (continuo) y llegan todos al atractor, mientras que el DS
-nominal (discontinuo) atraviesa el obstáculo; cada trayectoria lo rodea por el lado del que viene. La
-Figura~\ref{fig:tray}b reproduce el experimento de la sesión: con un elipsoide fino perpendicular al flujo, la matriz
-ortogonal deja \textbf{5 de 25} trayectorias paradas en la cara plana (mínimos locales, en rojo) y la CEM lleva
-\textbf{las 25} al atractor.
+\textbf{4.1 DS and stability.} PC-GMM finds $K=7$ components (5 demonstrations, 1194 points); the velocity RMSE
+on the demonstrations is 0.052~m/s and the mean cosine similarity 0.86. The analytical condition holds,
+$\max_k\lambda_{max}(A_k^\top P+PA_k)=-10^{-3}<0$; $\dot V<0$ at 100\,\% of 4000 random points and $V(x(t))$
+decreases monotonically to 0 along the 8 simulated trajectories (Figure~\ref{fig:ds}).
 
 \begin{figure}[!htb]
 \centering
-\begin{subfigure}{0.47\linewidth}\includegraphics[width=\linewidth]{img/f_elipsoide.png}\caption{8 trayectorias alrededor de un elipsoide.}\end{subfigure}\hfill
-\begin{subfigure}{0.51\linewidth}\includegraphics[width=\linewidth]{img/f_oemcem.png}\caption{OEM (izq.) frente a CEM (dcha.).}\end{subfigure}
-\caption{Evitación con el DS aprendido (a) y comparación de matrices de modulación con un DS lineal (b).}\label{fig:tray}
+\begin{subfigure}{0.3\linewidth}\includegraphics[width=\linewidth]{img/f_ds.png}\caption{Demonstrations (grey), Gaussians and DS flow.}\end{subfigure}\hfill
+\begin{subfigure}{0.62\linewidth}\includegraphics[width=\linewidth]{img/f_lyap.png}\caption{$V(x(t))/V(x_0)$, $\dot V$ and $\lambda_{max}(A_k^\top P+PA_k)$ per component.}\end{subfigure}
+\caption{Learned DS (PC-GMM + P-QLF, $K=7$) and verification of Lyapunov stability.}\label{fig:ds}
 \end{figure}
 
-\textbf{4.3 Brazo robótico.} La Tabla~\ref{tab:robot} da la holgura mínima respecto a la superficie \emph{real} de cada
-obstáculo ($<0$ es colisión; en el brazo se descuenta el radio de los eslabones, 6~cm). El error final de orientación es
-$\le0{,}3^\circ$ y ninguna articulación alcanza su límite de velocidad. En E2 la caja cruza la trayectoria justo cuando
-llega la pinza y el brazo la rodea mientras ella sigue moviéndose y girando (Figura~\ref{fig:E2}). En E4 el par máximo
-es 51,2~N\,m (límite 176~N\,m) y tras el empujón de 25~N el robot retoma el flujo del DS sin perder holgura. En E3 la pinza bordea la cápsula inclinada y entra en la esquina de la pared en L sin quedarse atrapada en la concavidad (Figura~\ref{fig:E3}).
+\textbf{4.2 Avoidance (2.2--2.4).} In Figure~\ref{fig:tray}a, eight starting points behind an ellipsoid (above,
+below, at the sides and diagonally) follow the modulated DS (solid) and all reach the attractor, whereas the nominal
+DS (dashed) goes through the obstacle; each trajectory goes around it on the side it comes from.
+Figure~\ref{fig:tray}b reproduces the experiment from the lab session: with a thin ellipsoid perpendicular to the flow, the orthogonal
+matrix leaves \textbf{5 of 25} trajectories stuck on the flat face (local minima, in red) and the CEM takes
+\textbf{all 25} to the attractor.
+
+\begin{figure}[!htb]
+\centering
+\begin{subfigure}{0.47\linewidth}\includegraphics[width=\linewidth]{img/f_elipsoide.png}\caption{8 trajectories around an ellipsoid.}\end{subfigure}\hfill
+\begin{subfigure}{0.51\linewidth}\includegraphics[width=\linewidth]{img/f_oemcem.png}\caption{OEM (left) versus CEM (right).}\end{subfigure}
+\caption{Avoidance with the learned DS (a) and comparison of modulation matrices with a linear DS (b).}\label{fig:tray}
+\end{figure}
+
+\textbf{4.3 Robot arm.} Table~\ref{tab:robot} gives the minimum clearance to the \emph{real} surface of each
+obstacle ($<0$ is a collision; for the arm the link radius, 6~cm, is subtracted). The final orientation error is
+$\le0.3^\circ$ and no joint reaches its velocity limit. In E2 the box crosses the path just as
+the gripper arrives and the arm goes around it while it keeps moving and rotating (Figure~\ref{fig:E2}). In E4 the peak torque
+is 51.2~N\,m (limit 176~N\,m) and after the 25~N push the robot rejoins the DS flow without losing clearance. In E3 the gripper skirts the tilted capsule and enters the corner of the L-shaped wall without getting trapped in the concavity (Figure~\ref{fig:E3}).
 
 \begin{table}[!htb]
 \centering\small
-\caption{Escenarios del brazo (DS aprendido, modulación CEM). Holguras mínimas por obstáculo.}\label{tab:robot}
+\caption{Arm scenarios (learned DS, CEM modulation). Minimum clearance per obstacle.}\label{tab:robot}
 \begin{tabular}{@{}llcccc@{}}
 \toprule
-Escenario & Control & Llega & Duración & Pinza [cm] & Brazo [cm] \\ \midrule
-E0 · sin modulación (cilindro + caja) & cinemático & sí & 10,5~s & \textbf{$-3{,}7$ / $-6{,}7$} & \textbf{$-0{,}8$ / $-5{,}9$} \\
-E1 · cilindro + caja & cinemático & sí & 8,5~s & 6,3 / 10,8 & 10,2 / 10,9 \\
-E2 · caja móvil y giratoria & cinemático & sí & 9,0~s & 4,6 & 4,6 \\
-E3 · cápsula + pared en L cóncava & cinemático & sí & 8,8~s & 8,3 / 10,2 & 11,2 / 8,4 \\
-E4 · pasivo + empujón de 25~N & pasivo (dinámica) & sí & 9,4~s & 6,3 / 11,0 & 10,3 / 10,8 \\
+Scenario & Control & Reaches & Duration & Gripper [cm] & Arm [cm] \\ \midrule
+E0 · no modulation (cylinder + box) & kinematic & yes & 10.5~s & \textbf{$-3.7$ / $-6.7$} & \textbf{$-0.8$ / $-5.9$} \\
+E1 · cylinder + box & kinematic & yes & 8.5~s & 6.3 / 10.8 & 10.2 / 10.9 \\
+E2 · moving and rotating box & kinematic & yes & 9.0~s & 4.6 & 4.6 \\
+E3 · capsule + concave L-shaped wall & kinematic & yes & 8.8~s & 8.3 / 10.2 & 11.2 / 8.4 \\
+E4 · passive + 25~N push & passive (dynamics) & yes & 9.4~s & 6.3 / 11.0 & 10.3 / 10.8 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -248,20 +248,20 @@ E4 · pasivo + empujón de 25~N & pasivo (dinámica) & sí & 9,4~s & 6,3 / 11,0 
 \begin{figure}[!htb]
 \centering
 \includegraphics[width=0.74\linewidth]{img/f_E2.png}
-\caption{E2: posturas del brazo, holguras, convergencia en posición y orientación, seguimiento de velocidad y velocidades
-articulares normalizadas por su límite real.}\label{fig:E2}
+\caption{E2: arm postures, clearances, convergence in position and orientation, velocity tracking and joint velocities
+normalised by their real limit.}\label{fig:E2}
 \end{figure}
 
 \begin{figure}[!htb]
 \centering
 \includegraphics[width=0.74\linewidth]{img/f_E3.png}
-\caption{E3: cápsula inclinada y pared en L cóncava (punto de referencia en la esquina interior).}\label{fig:E3}
+\caption{E3: tilted capsule and concave L-shaped wall (reference point at the inner corner).}\label{fig:E3}
 \end{figure}
 
-\textbf{4.4 Suavizado de la velocidad.} El límite de rapidez en la modulación y el de aceleración en el controlador
-eliminan los acelerones al bordear (Figura~\ref{fig:suav}, Tabla~\ref{tab:suav}). El camino apenas cambia; el coste es
-algo más de un segundo de duración y, en E2, menos holgura (7,6 $\to$ 4,6~cm), porque la pinza sigue al DS con un pequeño
-retraso. En E2 la velocidad máxima casi no baja: a la del DS se suma la del obstáculo que se acerca, la necesaria para apartarse.
+\textbf{4.4 Velocity smoothing.} The speed cap in the modulation and the acceleration limit in the controller
+remove the speed-ups while skirting obstacles (Figure~\ref{fig:suav}, Table~\ref{tab:suav}). The path barely changes; the cost is
+a little over one second of duration and, in E2, less clearance (7.6 $\to$ 4.6~cm), because the gripper follows the DS with a small
+lag. In E2 the peak speed hardly drops: the velocity of the approaching obstacle adds to that of the DS, which is what is needed to get out of its way.
 
 \begin{figure}[!htb]
 \centering
@@ -269,64 +269,64 @@ retraso. En E2 la velocidad máxima casi no baja: a la del DS se suma la del obs
 \includegraphics[width=\linewidth]{img/f_suav.png}
 \end{minipage}\hfill
 \begin{minipage}[c]{0.38\linewidth}\small
-\captionof{table}{Antes $\to$ después del suavizado (aceleración medida para $t>0{,}3$~s).}\label{tab:suav}
+\captionof{table}{Before $\to$ after smoothing (acceleration measured for $t>0.3$~s).}\label{tab:suav}
 \begin{tabular}{@{}lcc@{}}
 \toprule
  & $\max\|\dot x\|$ [m/s] & $\max\|\ddot x\|$ [m/s$^2$] \\ \midrule
-E1 & 0,39 $\to$ 0,28 & 1,87 $\to$ 0,85 \\
-E2 & 0,50 $\to$ 0,46 & 5,22 $\to$ 1,50 \\
-E3 & 0,33 $\to$ 0,30 & 1,40 $\to$ 0,82 \\
+E1 & 0.39 $\to$ 0.28 & 1.87 $\to$ 0.85 \\
+E2 & 0.50 $\to$ 0.46 & 5.22 $\to$ 1.50 \\
+E3 & 0.33 $\to$ 0.30 & 1.40 $\to$ 0.82 \\
 \bottomrule
 \end{tabular}
 \end{minipage}
-\caption{Velocidad (arriba) y aceleración (abajo) de la pinza antes (naranja) y después (azul) del suavizado;
-discontinua: $a_{max}=1{,}5$~m/s$^2$.}\label{fig:suav}
+\caption{Gripper speed (top) and acceleration (bottom) before (orange, ``antes'') and after (blue, ``despues'') smoothing;
+dashed: $a_{max}=1.5$~m/s$^2$.}\label{fig:suav}
 \end{figure}
 
-\textbf{4.5 E2 interactivo.} En una sesión de 74~s en MATLAB se movió la caja con las flechas para cortar el paso a
-la pinza en una docena de pasadas, reiniciando el brazo con R tras cada una. En todas el brazo frena, rodea la caja y
-sigue hacia el objetivo, con una holgura mínima de unos 6~cm en la pinza (Figura~\ref{fig:int}). En la sesión de la
-ejecución final de \code{main.m} la holgura mínima fue de 6,3~cm (pinza) y 6,4~cm (brazo).
+\textbf{4.5 Interactive E2.} In a 74~s session in MATLAB the box was moved with the arrow keys to cut off
+the gripper in about a dozen passes, resetting the arm with R after each one. Every time the arm slows down, goes around the box and
+continues to the target, with a minimum gripper clearance of about 6~cm (Figure~\ref{fig:int}). In the session of the
+final \code{main.m} run the minimum clearance was 6.3~cm (gripper) and 6.4~cm (arm).
 
 \begin{figure}[!htb]
 \centering
 \includegraphics[width=0.72\linewidth]{img/f_int.png}
-\caption{E2 interactivo: la caja, movida con el teclado, corta el paso a la pinza (izq.); holguras y velocidad de una sesión de 74~s (dcha.; cada salto es un reinicio del brazo).}\label{fig:int}
+\caption{Interactive E2: the box, moved with the keyboard, cuts off the gripper (left); clearances (``holgura'': gripper ``pinza'', arm ``brazo'') and speed in a 74~s session (right; each jump is an arm reset).}\label{fig:int}
 \end{figure}
 
 %% ============================== 5 ==============================
-\section{Conclusiones e impacto de los extras}
-La modulación del DS basta para que un brazo de 7~GDL esquive obstáculos 3D estáticos, móviles y cóncavos sin perder la
-convergencia: el mismo $f(x)$ aprendido sirve para todas las escenas y cambiar de escena solo cambia la lista de
-obstáculos. La matriz con punto de referencia (CEM) es la que hace robusto el método, al eliminar los mínimos locales
-de la matriz ortogonal. Impacto de los extras:
+\section{Conclusions and impact of the extras}
+DS modulation is enough for a 7-DOF arm to avoid static, moving and concave 3D obstacles without losing
+convergence: the same learned $f(x)$ serves every scene, and changing scene only changes the list of
+obstacles. The reference-point matrix (CEM) is what makes the method robust, as it removes the local minima
+of the orthogonal matrix. Impact of the extras:
 \begin{itemize}
-\item \textbf{L1.} Dos y tres obstáculos se combinan sin discontinuidades (E1, E3). Modular la velocidad relativa permite
-esquivar una caja que se traslada y gira (holgura $\ge4{,}6$~cm) y reaccionar a movimientos no previstos hechos con el teclado.
-\item \textbf{L2.} El suavizado reduce la aceleración máxima hasta 3,5 veces (E2) con el mismo camino; ninguna articulación
-satura con los límites reales; la pared en L se rodea entera gracias al punto de referencia en su esquina interior.
-\item \textbf{L3.} La repulsión en el espacio nulo mantiene los eslabones a $\ge4{,}6$~cm de los obstáculos; la pinza gira
-$90^\circ$ con error final $\le0{,}3^\circ$; con dinámica completa el robot absorbe un empujón de 25~N y sigue esquivando.
+\item \textbf{L1.} Two and three obstacles are combined without discontinuities (E1, E3). Modulating the relative velocity lets the arm
+avoid a translating and rotating box (clearance $\ge4.6$~cm) and react to unplanned motions made with the keyboard.
+\item \textbf{L2.} Smoothing cuts the peak acceleration by up to 3.5 times (E2) along the same path; no joint
+saturates with the real limits; the L-shaped wall is fully circumvented thanks to the reference point at its inner corner.
+\item \textbf{L3.} Null-space repulsion keeps the links $\ge4.6$~cm from the obstacles; the gripper rotates
+$90^\circ$ with a final error $\le0.3^\circ$; with full dynamics the robot absorbs a 25~N push and keeps avoiding.
 \end{itemize}
-\textbf{Limitaciones.} Con la tarea en SE(3) solo queda 1~GDL redundante, por lo que la protección del cuerpo del brazo es
-limitada. La modulación protege la punta: los obstáculos se apoyan en la mesa para que el vástago de la pinza no pase por
-debajo. Las garantías de convergencia de la CEM están demostradas para DS lineales; con el LPV-DS todas nuestras
-trayectorias convergen, pero no está garantizado. El límite de aceleración introduce un pequeño retraso respecto al DS.
+\textbf{Limitations.} With the task in SE(3) only 1 redundant DOF is left, so protection of the arm body is
+limited. Modulation protects the tip: obstacles rest on the table so that the gripper shaft cannot pass
+underneath. The convergence guarantees of the CEM are proven for linear DS; with the LPV-DS all our
+trajectories converge, but this is not guaranteed. The acceleration limit introduces a small lag with respect to the DS.
 
-\textbf{Uso de IA y código de terceros.} Desarrollado en colaboración con \textbf{Claude (Anthropic; Claude Opus 5.5 y Claude Fable 5.2)} como
-asistente de programación, formulación, verificación (simulaciones de prueba en Octave; los resultados y figuras de esta memoria son de la ejecución de \code{main.m} en MATLAB) y redacción, tal como se declara en la portada.
-Terceros: \code{ds-opt} y \code{phys-gmm} (N.~Figueroa, LASA-EPFL), YALMIP, PENLAB y SeDuMi, incluidos sin modificar desde
+\textbf{AI use and third-party code.} Developed in collaboration with \textbf{Claude (Anthropic; Claude Opus 5.5 and Claude Fable 5.2)} as an
+assistant for programming, formulation, verification (test simulations in Octave; the results and figures in this report come from running \code{main.m} in MATLAB) and writing, as stated on the cover.
+Third parties: \code{ds-opt} and \code{phys-gmm} (N.~Figueroa, LASA-EPFL), YALMIP, PENLAB and SeDuMi, included unmodified from
 \href{https://github.com/epfl-lasa/icra19-lfd-tutorial-exercises}{epfl-lasa/icra19-lfd-tutorial-exercises}; Robotics
-Toolbox 9.10 (P.~Corke); la modulación porta \code{linear\_modulations.py} y \code{modulation.py} de
+Toolbox 9.10 (P.~Corke); the modulation ports \code{linear\_modulations.py} and \code{modulation.py} from
 \href{https://github.com/hubernikus/dynamic_obstacle_avoidance_python}{hubernikus/dynamic\_obstacle\_avoidance\_python} (L.~Huber).
 
 {\footnotesize
-\vspace{2pt}\textbf{Referencias.}
-[1]~S.~M.~Khansari-Zadeh, A.~Billard, «A dynamical system approach to realtime obstacle avoidance», \emph{Auton. Robots} 32(4), 2012.
-[2]~L.~Huber, A.~Billard, J.-J.~Slotine, «Avoidance of convex and concave obstacles with convergence ensured through contraction», \emph{IEEE RA-L} 4(2), 2019.
-[3]~N.~Figueroa, A.~Billard, «A physically-consistent Bayesian non-parametric mixture model for dynamical system learning», \emph{CoRL}, 2018.
-[4]~K.~Kronander, A.~Billard, «Passive interaction control with dynamical systems», \emph{IEEE RA-L} 1(1), 2016.
-[5]~A.~Prados, «Lab Session: Obstacle Avoidance applied to Dynamical Systems», ACR, UC3M, 2026.
+\vspace{2pt}\textbf{References.}
+[1]~S.~M.~Khansari-Zadeh, A.~Billard, ``A dynamical system approach to realtime obstacle avoidance'', \emph{Auton. Robots} 32(4), 2012.
+[2]~L.~Huber, A.~Billard, J.-J.~Slotine, ``Avoidance of convex and concave obstacles with convergence ensured through contraction'', \emph{IEEE RA-L} 4(2), 2019.
+[3]~N.~Figueroa, A.~Billard, ``A physically-consistent Bayesian non-parametric mixture model for dynamical system learning'', \emph{CoRL}, 2018.
+[4]~K.~Kronander, A.~Billard, ``Passive interaction control with dynamical systems'', \emph{IEEE RA-L} 1(1), 2016.
+[5]~A.~Prados, ``Lab Session: Obstacle Avoidance applied to Dynamical Systems'', ACR, UC3M, 2026.
 [6]~P.~Corke, \emph{Robotics Toolbox for MATLAB}, v9.10.\par}
 
 \end{document}

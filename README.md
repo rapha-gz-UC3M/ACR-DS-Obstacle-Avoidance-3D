@@ -22,7 +22,7 @@ El ejercicio 2 estaba en Python y solo en 2D. Aquí se ha portado a MATLAB y ext
 
 ---
 
-**Memoria del trabajo:** [`docs/memoria/memoria.pdf`](docs/memoria/memoria.pdf) · **Vídeo de demostración:** [carpeta de Google Drive](https://drive.google.com/drive/folders/1UEdFEteQnF_4jjAYp-ksQAhOEcohuSER)
+**Memoria del trabajo:** [`docs/memoria/memoria.pdf`](docs/memoria/memoria.pdf) (en inglés; versión en español: [`memoria_es.pdf`](docs/memoria/memoria_es.pdf)) · **Vídeo de demostración:** [carpeta de Google Drive](https://drive.google.com/drive/folders/1UEdFEteQnF_4jjAYp-ksQAhOEcohuSER)
 
 ## Índice
 1. [Qué hace](#qué-hace)
