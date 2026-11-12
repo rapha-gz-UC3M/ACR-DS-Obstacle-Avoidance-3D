@@ -1,20 +1,20 @@
 function [tau_rep, d_min] = repulsion_brazo(robot, q, obstaculos, t, p)
-%REPULSION_BRAZO Par de repulsion para que el CUERPO del brazo evite obstaculos.
+%REPULSION_BRAZO Repulsion torque so that the arm BODY avoids obstacles.
 %
 %   [tau_rep, d_min] = repulsion_brazo(robot, q, obstaculos, t, p)
 %
-%   La modulacion del DS solo protege el efector. Para el resto del brazo
-%   se usa un campo de repulsion sobre puntos de los eslabones:
-%       d_i  = distancia del punto i a la superficie - radio del eslabon
-%       F_i  = k_rep (d0 - d_i) n_i      si d_i < d0   (0 si no)
+%   The DS modulation only protects the end effector. For the rest of the
+%   arm a repulsion field on points of the links is used:
+%       d_i  = distance from point i to the surface - link radius
+%       F_i  = k_rep (d0 - d_i) n_i      if d_i < d0   (0 otherwise)
 %       tau  = sum_i J_i(q)' F_i
-%   J_i es el jacobiano de posicion del punto i:
-%       J_i(:,k) = z_{k-1} x (p_i - o_{k-1})   para k <= eslabon(i)
-%   El controlador proyecta este par en el ESPACIO NULO de la tarea, de modo
-%   que aprovecha la redundancia (7 GDL) sin alterar el movimiento del
-%   efector que impone el DS.
+%   J_i is the position Jacobian of point i:
+%       J_i(:,k) = z_{k-1} x (p_i - o_{k-1})   for k <= link(i)
+%   The controller projects this torque onto the NULL SPACE of the task, so
+%   it exploits the redundancy (7 DOF) without altering the end-effector
+%   motion imposed by the DS.
 %
-%   p: k_rep [N/m], d0 [m] (distancia de influencia), radio_eslabon [m]
+%   p: k_rep [N/m], d0 [m] (influence distance), radio_eslabon [m]
 
 n = robot.n;
 tau_rep = zeros(n,1);

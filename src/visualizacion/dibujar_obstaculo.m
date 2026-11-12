@@ -1,19 +1,19 @@
 function h = dibujar_obstaculo(obs, t, alpha_cara, dibujar_margen)
-%DIBUJAR_OBSTACULO Dibuja el obstaculo (y opcionalmente su margen de seguridad).
+%DIBUJAR_OBSTACULO Draws the obstacle (and optionally its safety margin).
 %
 %   h = dibujar_obstaculo(obs, t, alpha_cara, dibujar_margen)
 %
-%   Superelipsoide: parametrizacion de la superficie Gamma = 1
+%   Superellipsoid: parametrisation of the surface Gamma = 1
 %     xt = a .* [ s(cos u,1/p) s(cos v,1/p);  s(cos u,1/p) s(sin v,1/p);  s(sin u,1/p) ]
-%     con s(c, e) = sign(c)|c|^e   ->   sum |xt_i/a_i|^(2p) = 1
-%   Capsula: cilindro entre los extremos + dos semiesferas.
-%   Compuesto: se dibuja cada parte.
+%     with s(c, e) = sign(c)|c|^e   ->   sum |xt_i/a_i|^(2p) = 1
+%   Capsule: cylinder between the end points + two hemispheres.
+%   Composite: each part is drawn.
 
 if nargin < 3, alpha_cara = 0.85; end
 if nargin < 4, dibujar_margen = true; end
 
 [c, ~, R] = estado_obstaculo(obs, t);
-obs.R = R;                        % orientacion en el instante t
+obs.R = R;                        % orientation at time t
 h = dibujar_forma(obs, c, 0, obs.color, alpha_cara);
 if dibujar_margen && obs.margen > 0
     h = [h, dibujar_forma(obs, c, obs.margen, obs.color, 0.12)];
@@ -57,16 +57,16 @@ if L < eps, ez = [0;0;1]; else, ez = s / L; end
 [~, i] = min(abs(ez)); v = zeros(3,1); v(i) = 1;
 ex = cross(ez, v); ex = ex / norm(ex);  ey = cross(ez, ex);
 Rc = [ex ey ez];
-% cuerpo cilindrico
+% cylindrical body
 [th, zz] = meshgrid(linspace(0, 2*pi, 40), [0 L]);
 P = Rc * [r*cos(th(:))'; r*sin(th(:))'; zz(:)'] + repmat(P1, 1, numel(th));
 h = malla(P, size(th), color, alpha_cara);
 hold on
-% semiesferas
+% hemispheres
 [xs, ys, zs] = sphere(24);
 for k = 1:2
     if k == 1, Pk = P1; sg = -1; else, Pk = P2; sg = 1; end
-    zh = zs; zh(sg*zh < 0) = 0;                % media esfera
+    zh = zs; zh(sg*zh < 0) = 0;                % half sphere
     P = Rc * (r * [xs(:)'; ys(:)'; zh(:)']) + repmat(Pk, 1, numel(xs));
     h = [h, malla(P, size(xs), color, alpha_cara)]; %#ok<AGROW>
 end

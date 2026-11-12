@@ -1,23 +1,23 @@
 function res = figura_oem_cem(f, att, obs, X0, v_max, T_max)
-%FIGURA_OEM_CEM Compara la matriz de modulacion ortogonal (OEM) con la
-%   basada en el centro / punto de referencia (CEM), como en las
-%   diapositivas 20-22 de la sesion "Obstacle Avoidance applied to DS".
+%FIGURA_OEM_CEM Compares the orthogonal modulation matrix (OEM) with the
+%   centre / reference-point based one (CEM), as in slides 20-22 of the
+%   session "Obstacle Avoidance applied to DS".
 %
 %   res = figura_oem_cem(f, att, obs, X0, v_max, T_max)
 %
-%   OEM: E = [n e1 e2]. Sobre la cara plana de un elipsoide alargado
-%        perpendicular al flujo, el campo modulado desliza hacia el punto
-%        donde f es paralelo a n y se queda alli: aparece una region de
-%        minimos locales y algunas trayectorias no llegan al atractor.
-%   CEM: E = [r e1 e2], r desde el punto de referencia. Converge todo
-%        salvo un conjunto de medida nula (la linea de silla).
+%   OEM: E = [n e1 e2]. On the flat face of an elongated ellipsoid
+%        perpendicular to the flow, the modulated field slides towards the
+%        point where f is parallel to n and stays there: a region of local
+%        minima appears and some trajectories do not reach the attractor.
+%   CEM: E = [r e1 e2], r from the reference point. Everything converges
+%        except a set of measure zero (the saddle line).
 %
-%   Las trayectorias que no llegan al atractor en T_max se marcan con x.
-%   res.(OEM|CEM): numero de trayectorias que convergen.
+%   Trajectories that do not reach the attractor within T_max are marked with x.
+%   res.(OEM|CEM): number of trajectories that converge.
 
 if nargin < 6, T_max = 30; end
 metodos = {'OEM', 'CEM'};
-titulos = {'OEM: E = [n, e_1, e_2] (ortogonal)', 'CEM: E = [r, e_1, e_2] (punto de referencia)'};
+titulos = {'OEM: E = [n, e_1, e_2] (orthogonal)', 'CEM: E = [r, e_1, e_2] (reference point)'};
 n0 = size(X0, 2);
 figure('Name', 'OEM vs CEM', 'Color', 'w', 'Position', [60 80 1350 600]);
 for m = 1:2
@@ -42,8 +42,8 @@ for m = 1:2
     d = att - mean(X0, 2);
     view(atan2d(d(2), d(1)) - 120, 30);
     camlight headlight; lighting gouraud;
-    title({titulos{m}, sprintf('%d de %d trayectorias llegan al atractor en %g s', nc, n0, T_max)});
+    title({titulos{m}, sprintf('%d of %d trajectories reach the attractor in %g s', nc, n0, T_max)});
     res.(metodos{m}) = nc;
-    fprintf('  %s: %d de %d trayectorias convergen\n', metodos{m}, nc, n0);
+    fprintf('  %s: %d of %d trajectories converge\n', metodos{m}, nc, n0);
 end
 end

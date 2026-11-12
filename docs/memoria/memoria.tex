@@ -64,7 +64,7 @@
 \textbf{Claude (Anthropic; models Claude Opus 5.5 and Claude Fable 5.2)}. Claude generated and debugged a large part of the MATLAB
 code (3D port of the modulation from exercise~2, kinematic and passive controllers, velocity smoothing,
 interactive keyboard mode, 3D viewer and exporter), proposed and reviewed the mathematical formulation,
-ran verification simulations and drafted the README and this report. The authors defined the
+ran verification simulations, drafted the README and this report, and translated the project into English. The authors defined the
 objectives and the extras, made the design decisions, ran and reviewed the results in MATLAB and are
 responsible for the submitted content. Third-party code is listed in Section~5.}}
 \newpage
@@ -279,19 +279,20 @@ E3 & 0.33 $\to$ 0.30 & 1.40 $\to$ 0.82 \\
 \bottomrule
 \end{tabular}
 \end{minipage}
-\caption{Gripper speed (top) and acceleration (bottom) before (orange, ``antes'') and after (blue, ``despues'') smoothing;
+\caption{Gripper speed (top) and acceleration (bottom) before (orange) and after (blue) smoothing;
 dashed: $a_{max}=1.5$~m/s$^2$.}\label{fig:suav}
 \end{figure}
 
-\textbf{4.5 Interactive E2.} In a 74~s session in MATLAB the box was moved with the arrow keys to cut off
-the gripper in about a dozen passes, resetting the arm with R after each one. Every time the arm slows down, goes around the box and
-continues to the target, with a minimum gripper clearance of about 6~cm (Figure~\ref{fig:int}). In the session of the
-final \code{main.m} run the minimum clearance was 6.3~cm (gripper) and 6.4~cm (arm).
+\textbf{4.5 Interactive E2.} In MATLAB sessions the box was moved with the arrow keys to cut off the gripper
+repeatedly; in a 74~s session with about a dozen passes (resetting the arm with R after each one) the arm always slowed
+down, went around the box and continued to the target, with a minimum gripper clearance of about 6~cm. In the session of
+the final \code{main.m} run the minimum clearance was 6.3~cm (gripper) and 6.4~cm (arm). Figure~\ref{fig:int} shows a
+recorded test session in which the box cuts off the gripper three times (minimum clearance 7.4 and 5.6~cm).
 
 \begin{figure}[!htb]
 \centering
 \includegraphics[width=0.72\linewidth]{img/f_int.png}
-\caption{Interactive E2: the box, moved with the keyboard, cuts off the gripper (left); clearances (``holgura'': gripper ``pinza'', arm ``brazo'') and speed in a 74~s session (right; each jump is an arm reset).}\label{fig:int}
+\caption{Interactive E2: the box, moved with the keyboard, cuts off the gripper (left); clearances and speed of the session (right).}\label{fig:int}
 \end{figure}
 
 %% ============================== 5 ==============================
@@ -314,7 +315,7 @@ underneath. The convergence guarantees of the CEM are proven for linear DS; with
 trajectories converge, but this is not guaranteed. The acceleration limit introduces a small lag with respect to the DS.
 
 \textbf{AI use and third-party code.} Developed in collaboration with \textbf{Claude (Anthropic; Claude Opus 5.5 and Claude Fable 5.2)} as an
-assistant for programming, formulation, verification (test simulations in Octave; the results and figures in this report come from running \code{main.m} in MATLAB) and writing, as stated on the cover.
+assistant for programming, formulation, verification (test simulations in Octave), writing and translation into English. The numerical results in this report come from running \code{main.m} in MATLAB; the figures were regenerated in Octave from the same code, which gives identical results, as stated on the cover.
 Third parties: \code{ds-opt} and \code{phys-gmm} (N.~Figueroa, LASA-EPFL), YALMIP, PENLAB and SeDuMi, included unmodified from
 \href{https://github.com/epfl-lasa/icra19-lfd-tutorial-exercises}{epfl-lasa/icra19-lfd-tutorial-exercises}; Robotics
 Toolbox 9.10 (P.~Corke); the modulation ports \code{linear\_modulations.py} and \code{modulation.py} from

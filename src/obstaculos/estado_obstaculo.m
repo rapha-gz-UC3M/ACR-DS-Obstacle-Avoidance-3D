@@ -1,16 +1,16 @@
 function [c, c_dot, R, w] = estado_obstaculo(obs, t)
-%ESTADO_OBSTACULO Pose y velocidad del obstaculo en el instante t.
+%ESTADO_OBSTACULO Pose and velocity of the obstacle at time t.
 %
 %   [c, c_dot, R, w] = estado_obstaculo(obs, t)
 %
-%   c, c_dot : posicion y velocidad lineal del centro
-%   R        : orientacion R(t) = Rot(w, |w| t) * R0  (giro a velocidad
-%              angular constante w alrededor de los ejes del mundo)
-%   w        : velocidad angular [rad/s]
+%   c, c_dot : position and linear velocity of the centre
+%   R        : orientation R(t) = Rot(w, |w| t) * R0  (rotation at constant
+%              angular velocity w about the world axes)
+%   w        : angular velocity [rad/s]
 %
-%   La velocidad de un punto x "pegado" al obstaculo es
+%   The velocity of a point x attached to the obstacle is
 %       x_dot_o(x) = c_dot + w x (x - c)
-%   (igual que xd + w x (x - x0) en linear_modulations.py del ejercicio 2).
+%   (same as xd + w x (x - x0) in linear_modulations.py of exercise 2).
 
 if ~isempty(obs.mov)
     cc    = obs.mov(t);

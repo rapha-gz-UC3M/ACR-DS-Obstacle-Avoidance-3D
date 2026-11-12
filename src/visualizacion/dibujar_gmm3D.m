@@ -1,5 +1,5 @@
 function h = dibujar_gmm3D(ds_gmm, color, alpha_cara)
-%DIBUJAR_GMM3D Elipsoides (1 desviacion tipica) de las gaussianas del GMM.
+%DIBUJAR_GMM3D Ellipsoids (1 standard deviation) of the GMM Gaussians.
 if nargin < 2, color = [0.2 0.6 0.3]; end
 if nargin < 3, alpha_cara = 0.15; end
 [xs, ys, zs] = sphere(20);

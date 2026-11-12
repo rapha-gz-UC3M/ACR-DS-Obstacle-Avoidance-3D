@@ -1,12 +1,12 @@
 function guardar_figura(fig, ruta)
-%GUARDAR_FIGURA Guarda una figura como PNG.
-%   Usa exportgraphics (R2020a+) y, si no existe, print. Fuerza el
-%   dibujado antes de guardar para no capturar una figura a medio pintar.
-%   Nota: si la pantalla esta bloqueada o en reposo mientras se guarda,
-%   MATLAB puede generar una imagen en negro; en ese caso basta con volver
-%   a ejecutar ese escenario con el ordenador activo.
+%GUARDAR_FIGURA Saves a figure as PNG.
+%   Uses exportgraphics (R2020a+) and, if it does not exist, print. Forces
+%   a redraw before saving so that a half-painted figure is not captured.
+%   Note: if the screen is locked or asleep while saving, MATLAB may
+%   produce a black image; in that case just run that scenario again
+%   with the computer awake.
 figure(fig);
-% Oculta la barra de herramientas de los ejes (si no, sale en la imagen)
+% Hide the axes toolbar (otherwise it shows up in the image)
 ejes = findall(fig, 'Type', 'axes');
 for i = 1:numel(ejes)
     try, ejes(i).Toolbar.Visible = 'off'; catch, end

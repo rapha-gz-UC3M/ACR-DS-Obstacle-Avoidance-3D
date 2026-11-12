@@ -1,12 +1,12 @@
 function [q, ok] = ik_dls(robot, x_d, R_d, q_ini, q_pref)
-%IK_DLS Cinematica inversa numerica por minimos cuadrados amortiguados.
+%IK_DLS Numerical inverse kinematics by damped least squares.
 %
 %   [q, ok] = ik_dls(robot, x_d, R_d, q_ini, q_pref)
 %
-%   Itera  dq = J'(J J' + lambda^2 I)^-1 e  + (I - J# J) k (q_pref - q)
-%   con e = [error de posicion; error de orientacion]. El termino de
-%   espacio nulo lleva el codo a una postura preferida (robot redundante).
-%   Solo usa fkine/jacob0 de la toolbox (no necesita Optimization Toolbox).
+%   Iterates  dq = J'(J J' + lambda^2 I)^-1 e  + (I - J# J) k (q_pref - q)
+%   with e = [position error; orientation error]. The null-space term
+%   drives the elbow to a preferred posture (redundant robot).
+%   Uses only fkine/jacob0 from the toolbox (no Optimization Toolbox needed).
 
 if nargin < 5, q_pref = q_ini; end
 q = q_ini(:)';
@@ -19,11 +19,11 @@ for it = 1:500
         ok = true; break
     end
     J  = robot.jacob0(q);
-    Jp = J' / (J*J' + lambda^2*eye(6));       % pseudo-inversa amortiguada
-    N  = eye(robot.n) - pinv(J)*J;            % proyector exacto al espacio nulo
+    Jp = J' / (J*J' + lambda^2*eye(6));       % damped pseudo-inverse
+    N  = eye(robot.n) - pinv(J)*J;            % exact null-space projector
     dq = Jp*e + N * 0.2*(q_pref(:) - q(:));
     q  = q + dq';
-    % respetar limites articulares
+    % respect the joint limits
     ql = robot.qlim;
     q  = min(max(q, ql(:,1)' + 1e-3), ql(:,2)' - 1e-3);
 end

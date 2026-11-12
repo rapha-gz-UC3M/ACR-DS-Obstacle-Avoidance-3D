@@ -1,19 +1,19 @@
 function h = dibujar_brazo_solido(robot, q, h)
-%DIBUJAR_BRAZO_SOLIDO Brazo en 3D con eslabones cilindricos y articulaciones esfericas.
+%DIBUJAR_BRAZO_SOLIDO 3D arm with cylindrical links and spherical joints.
 %
-%   h = dibujar_brazo_solido(robot, q)      -> crea los graficos
-%   h = dibujar_brazo_solido(robot, q, h)   -> solo actualiza la postura (rapido,
-%                                              para animaciones)
+%   h = dibujar_brazo_solido(robot, q)      -> creates the graphics
+%   h = dibujar_brazo_solido(robot, q, h)   -> only updates the posture (fast,
+%                                              for animations)
 %
-%   Los eslabones se dibujan con el radio real usado en la comprobacion de
-%   colisiones (6 cm), asi la animacion muestra el volumen que se protege.
+%   Links are drawn with the real radius used in the collision check
+%   (6 cm), so the animation shows the volume that is protected.
 
 R_ESLABON = 0.06;  R_ARTIC = 0.065;  R_PINZA = 0.02;  R_PEDESTAL = 0.09;
 naranja = [1 0.55 0.1];  gris = 0.75*[1 1 1];  oscuro = 0.3*[1 1 1];
 
-[~, O] = puntos_brazo(robot, q, 1);     % O: base, sistemas 1..n, punta
+[~, O] = puntos_brazo(robot, q, 1);     % O: base, frames 1..n, tip
 n = robot.n;
-% Segmentos: [punto inicial, punto final, radio, color]
+% Segments: [start point, end point, radius, colour]
 segs = cell(0, 4);
 segs(end+1,:) = {[O(1:2,1); 0], O(:,1), R_PEDESTAL, oscuro};     % pedestal
 for j = 1:n
@@ -21,8 +21,8 @@ for j = 1:n
         segs(end+1,:) = {O(:,j), O(:,j+1), R_ESLABON, naranja}; %#ok<AGROW>
     end
 end
-segs(end+1,:) = {O(:,n+1), O(:,n+2), R_PINZA, oscuro};          % pinza
-% Articulaciones (esferas en los origenes de los sistemas 1..n)
+segs(end+1,:) = {O(:,n+1), O(:,n+2), R_PINZA, oscuro};          % gripper
+% Joints (spheres at the origins of frames 1..n)
 art = O(:, 2:n);
 
 nuevo = nargin < 3 || isempty(h);

@@ -1,10 +1,10 @@
 function [X, t] = integrar_ds(ds_fun, x0, dt, T_max, att, tol)
-%INTEGRAR_DS Integra un DS con Runge-Kutta de 4o orden (como obs_avoidance_rk4
-%   del ejercicio 2), teniendo en cuenta el tiempo para obstaculos moviles.
+%INTEGRAR_DS Integrates a DS with 4th-order Runge-Kutta (like obs_avoidance_rk4
+%   in exercise 2), taking time into account for moving obstacles.
 %
 %   [X, t] = integrar_ds(ds_fun, x0, dt, T_max, att, tol)
 %   ds_fun : @(x,t) -> x_dot   (3x1)
-%   Para cuando |x - att| < tol o se alcanza T_max.
+%   Stops when |x - att| < tol or T_max is reached.
 
 N = ceil(T_max/dt) + 1;
 X = zeros(3, N);  t = zeros(1, N);

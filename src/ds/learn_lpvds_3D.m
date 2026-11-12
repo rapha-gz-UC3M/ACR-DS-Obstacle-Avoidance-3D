@@ -1,27 +1,27 @@
 function model = learn_lpvds_3D(Data, Data_sh, att, opts)
-%LEARN_LPVDS_3D Aprende un LPV-DS 3D globalmente estable (Figueroa & Billard 2018)
-%   usando exactamente las herramientas de la practica (phys-gmm + ds-opt).
+%LEARN_LPVDS_3D Learns a globally stable 3D LPV-DS (Figueroa & Billard 2018)
+%   using exactly the tools of the lab (phys-gmm + ds-opt).
 %
 %   model = learn_lpvds_3D(Data, Data_sh, att, opts)
 %
-%   Pasos:
-%     1) GMM sobre las posiciones  -> fit_gmm   (PC-GMM, BIC o K manual)
-%     2) Dilatacion de covarianzas -> adjust_Covariances
-%     3) Matriz P de la funcion de Lyapunov (solo P-QLF) -> learn_wsaqf
-%     4) Optimizacion SDP de A_k, b_k -> optimize_lpv_ds_from_data
+%   Steps:
+%     1) GMM on the positions      -> fit_gmm   (PC-GMM, BIC or manual K)
+%     2) Covariance dilation       -> adjust_Covariances
+%     3) P matrix of the Lyapunov function (P-QLF only) -> learn_wsaqf
+%     4) SDP optimisation of A_k, b_k -> optimize_lpv_ds_from_data
 %           QLF  : A_k' + A_k < 0
 %           P-QLF: A_k' P + P A_k < Q_k,  Q_k < 0
-%        con b_k = -A_k x*  (el atractor es punto de equilibrio)
+%        with b_k = -A_k x*  (the attractor is an equilibrium point)
 %
-%   opts (struct, todos opcionales)
-%     .gmm_type     0 = PC-GMM (por defecto), 1 = EM + BIC, 2 = CRP-GMM
-%     .fixed_K      K fijo si gmm_type = 1 (vacio = seleccion por BIC)
-%     .samplerIter  iteraciones del muestreador de Gibbs (PC-GMM)
-%     .constr_type  0 = QLF, 2 = P-QLF (por defecto)
-%     .rel_dilation factor de dilatacion relativo de covarianzas (0.75 en 3D)
+%   opts (struct, all optional)
+%     .gmm_type     0 = PC-GMM (default), 1 = EM + BIC, 2 = CRP-GMM
+%     .fixed_K      fixed K if gmm_type = 1 (empty = selection by BIC)
+%     .samplerIter  iterations of the Gibbs sampler (PC-GMM)
+%     .constr_type  0 = QLF, 2 = P-QLF (default)
+%     .rel_dilation relative covariance dilation factor (0.75 in 3D)
 %
-%   model: struct con ds_gmm, A_k, b_k, P, att, constr_type y el handle
-%          model.f = @(x) f(x)  (x de 3xN, devuelve 3xN)
+%   model: struct with ds_gmm, A_k, b_k, P, att, constr_type and the handle
+%          model.f = @(x) f(x)  (x is 3xN, returns 3xN)
 
 if nargin < 4, opts = struct(); end
 opts = set_default(opts, 'gmm_type', 0);
@@ -51,31 +51,31 @@ est_options.length_scale  = [];
 [Priors, Mu, Sigma] = fit_gmm(Xi_ref, Xi_dot_ref, est_options);
 ds_gmm = struct('Mu', Mu, 'Sigma', Sigma, 'Priors', Priors);
 
-%% 2) Dilatacion de covarianzas (recomendado en ds-opt para 3D)
+%% 2) Covariance dilation (recommended in ds-opt for 3D)
 ds_gmm.Sigma = adjust_Covariances(ds_gmm.Priors, ds_gmm.Sigma, 1, opts.rel_dilation);
-fprintf('GMM: K = %d gaussianas\n', numel(ds_gmm.Priors));
+fprintf('GMM: K = %d Gaussians\n', numel(ds_gmm.Priors));
 
-%% 3) Matriz P de la funcion de Lyapunov
+%% 3) P matrix of the Lyapunov function
 constr_type = opts.constr_type;
 P = eye(M);
 if constr_type == 2
     try
-        % Igual que gui_lpvDS: datos desplazados al origen
+        % Same as gui_lpvDS: data shifted to the origin
         Vxf = learn_wsaqf(Data_sh);
-        P = Vxf.P(:,:,1);   % (traza(P) = 1 por construccion en learn_wsaqf)
+        P = Vxf.P(:,:,1);   % (trace(P) = 1 by construction in learn_wsaqf)
     catch err
-        % Sin Optimization Toolbox (fmincon) no se puede aprender P.
-        % Se mantiene la formulacion P-QLF (resuelta con PENLAB, que va
-        % incluido) pero con P = I, que equivale a la restriccion QLF.
-        warning('learn_wsaqf ha fallado (%s). Se usa P = I.', err.message);
+        % Without the Optimization Toolbox (fmincon) P cannot be learned.
+        % The P-QLF formulation is kept (solved with PENLAB, which is
+        % included) but with P = I, which is equivalent to the QLF constraint.
+        warning('learn_wsaqf failed (%s). Using P = I.', err.message);
         P = eye(M);
     end
 end
 
-%% 4) Optimizacion de A_k y b_k
+%% 4) Optimisation of A_k and b_k
 [A_k, b_k] = optimize_lpv_ds_from_data(Data, att, constr_type, ds_gmm, P, 0);
 
-%% Comprobacion de estabilidad (condicion suficiente de Lyapunov)
+%% Stability check (sufficient Lyapunov condition)
 K = numel(ds_gmm.Priors);
 stable = true(1,K);
 for k = 1:K
@@ -87,12 +87,12 @@ for k = 1:K
     end
 end
 if all(stable)
-    fprintf('Estabilidad: todas las A_k cumplen la condicion de Lyapunov.\n');
+    fprintf('Stability: all A_k satisfy the Lyapunov condition.\n');
 else
-    warning('Estabilidad: %d de %d componentes NO cumplen la condicion.', sum(~stable), K);
+    warning('Stability: %d of %d components do NOT satisfy the condition.', sum(~stable), K);
 end
 
-%% Salida
+%% Output
 model = struct();
 model.ds_gmm      = ds_gmm;
 model.A_k         = A_k;

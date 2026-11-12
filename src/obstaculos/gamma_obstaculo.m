@@ -1,23 +1,23 @@
 function [Gamma, n, dist, r] = gamma_obstaculo(x, obs, t, usar_margen)
-%GAMMA_OBSTACULO Funcion de distancia Gamma(x), normal n(x), distancia y
-%   direccion de referencia r(x).
+%GAMMA_OBSTACULO Distance function Gamma(x), normal n(x), distance and
+%   reference direction r(x).
 %
 %   [Gamma, n, dist, r] = gamma_obstaculo(x, obs, t, usar_margen)
 %
-%   x            : 3xN puntos
-%   obs          : obstaculo (crear_obstaculo)
-%   t            : instante (para obstaculos moviles o que giran)
-%   usar_margen  : true  -> frontera de seguridad (obstaculo + margen)
-%                  false -> superficie real del obstaculo
+%   x            : 3xN points
+%   obs          : obstacle (crear_obstaculo)
+%   t            : time (for moving or rotating obstacles)
+%   usar_margen  : true  -> safety boundary (obstacle + margin)
+%                  false -> real surface of the obstacle
 %
-%   Gamma : 1xN  (Gamma >= 1 fuera del obstaculo)
-%   n     : 3xN  normal unitaria exterior, n = grad(Gamma)/|grad(Gamma)|
-%   dist  : 1xN  distancia a la superficie [m] (< 0 = dentro). Exacta para
-%           esferas y capsulas; aproximacion radial para superelipsoides.
-%           Solo se calcula si se pide (es la parte mas costosa).
-%   r     : 3xN  direccion de referencia unitaria (x - x_ref)/|x - x_ref|,
-%           desde el punto de referencia del obstaculo hacia x (primera
-%           columna de la matriz CEM del ejercicio 2)
+%   Gamma : 1xN  (Gamma >= 1 outside the obstacle)
+%   n     : 3xN  outward unit normal, n = grad(Gamma)/|grad(Gamma)|
+%   dist  : 1xN  distance to the surface [m] (< 0 = inside). Exact for
+%           spheres and capsules; radial approximation for superellipsoids.
+%           Only computed when requested (it is the most expensive part).
+%   r     : 3xN  unit reference direction (x - x_ref)/|x - x_ref|,
+%           from the obstacle's reference point towards x (first
+%           column of the CEM matrix of exercise 2)
 
 if nargin < 4, usar_margen = true; end
 [c, ~, R] = estado_obstaculo(obs, t);
@@ -35,9 +35,9 @@ switch obs.tipo
         P2 = c + R * obs.extremos(:,2);
         rr = obs.radio + marg;
         s  = P2 - P1;
-        lam = (s' * (x - repmat(P1,1,N))) / max(s'*s, eps);   % proyeccion
+        lam = (s' * (x - repmat(P1,1,N))) / max(s'*s, eps);   % projection
         lam = min(max(lam, 0), 1);
-        Pc  = repmat(P1,1,N) + s * lam;                       % punto mas cercano
+        Pc  = repmat(P1,1,N) + s * lam;                       % closest point
         v   = x - Pc;
         d   = sqrt(sum(v.^2, 1));
         Gamma = (d / rr).^2;
@@ -51,14 +51,14 @@ switch obs.tipo
             pa = obs.partes(i);
             ci = c + R * pa.c0;
             [Gi, ni, di] = gamma_superelipsoide(x, ci, pa.a + marg, pa.p, R * pa.R, con_dist);
-            mejor = Gi < Gamma;               % union -> manda la parte mas cercana
+            mejor = Gi < Gamma;               % union -> the closest part rules
             Gamma(mejor) = Gi(mejor);
             n(:,mejor)   = ni(:,mejor);
             if con_dist, dist = min(dist, di); end
         end
 
     otherwise
-        error('Tipo de obstaculo desconocido: %s', obs.tipo);
+        error('Unknown obstacle type: %s', obs.tipo);
 end
 
 if nargout >= 4
@@ -79,7 +79,7 @@ aa = repmat(a(:), 1, N);
 u  = xt ./ aa;
 Gamma = sum(abs(u).^(2*pp), 1);
 
-% gradiente: dGamma/dxt_i = 2 p_i / a_i * sign(u_i) |u_i|^(2p_i - 1)
+% gradient: dGamma/dxt_i = 2 p_i / a_i * sign(u_i) |u_i|^(2p_i - 1)
 g = 2*pp ./ aa .* sign(u) .* abs(u).^(2*pp - 1);
 n = R * g;
 nn = sqrt(sum(n.^2,1));
@@ -88,11 +88,11 @@ n = n ./ repmat(nn, 3, 1);
 
 dist = [];
 if ~con_dist, return; end
-% Distancia radial: s tal que Gamma(s*xt) = 1 (biseccion); dist = (1-s)|xt|
+% Radial distance: s such that Gamma(s*xt) = 1 (bisection); dist = (1-s)|xt|
 r  = sqrt(sum(xt.^2,1));
 lo = zeros(1,N);  hi = ones(1,N);
 gam = @(s) sum(abs(repmat(s,3,1).*u).^(2*pp), 1);
-for it = 1:60                                    % acotar el intervalo
+for it = 1:60                                    % bracket the interval
     dentro = gam(hi) < 1;
     if ~any(dentro), break; end
     hi(dentro) = 2*hi(dentro);
@@ -104,5 +104,5 @@ for it = 1:40
     lo(~fuera) = mid(~fuera);
 end
 dist = (1 - (lo + hi)/2) .* r;
-dist(r < 1e-9) = -min(a);                        % punto en el centro
+dist(r < 1e-9) = -min(a);                        % point at the centre
 end

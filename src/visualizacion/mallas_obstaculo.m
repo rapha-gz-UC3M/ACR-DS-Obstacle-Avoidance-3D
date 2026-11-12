@@ -1,8 +1,8 @@
 function mallas = mallas_obstaculo(obs, marg)
-%MALLAS_OBSTACULO Superficie del obstaculo como rejillas {X,Y,Z} en coordenadas
-%   LOCALES (relativas al centro c(t) del obstaculo). La usa exportar_glb.
+%MALLAS_OBSTACULO Obstacle surface as {X,Y,Z} grids in LOCAL coordinates
+%   (relative to the obstacle centre c(t)). Used by exportar_glb.
 %
-%   mallas = mallas_obstaculo(obs, marg)    marg: 0 (real) u obs.margen
+%   mallas = mallas_obstaculo(obs, marg)    marg: 0 (real) or obs.margen
 
 mallas = {};
 switch obs.tipo

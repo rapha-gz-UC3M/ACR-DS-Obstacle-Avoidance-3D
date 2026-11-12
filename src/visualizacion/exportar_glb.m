@@ -1,23 +1,23 @@
 function exportar_glb(fichero, robot, res, att, z_mesa, X_ref, crear_html)
-%EXPORTAR_GLB Exporta una simulacion como modelo 3D ANIMADO (.glb, glTF 2.0).
+%EXPORTAR_GLB Exports a simulation as an ANIMATED 3D model (.glb, glTF 2.0).
 %
 %   exportar_glb(fichero, robot, res, att, z_mesa, X_ref, crear_html)
 %
-%   El .glb contiene la escena completa y se puede abrir FUERA de MATLAB
-%   (navegador, Blender, visores glTF...) girando la camara libremente:
-%     - brazo LWR (pedestal, eslabones, articulaciones y pinza) ANIMADO
-%     - obstaculos (y su margen de seguridad); los moviles, animados
-%     - mesa, atractor, trayectoria realizada (azul) y nominal (gris)
+%   The .glb contains the whole scene and can be opened OUTSIDE MATLAB
+%   (browser, Blender, glTF viewers...) with a freely rotating camera:
+%     - LWR arm (pedestal, links, joints and gripper), ANIMATED
+%     - obstacles (and their safety margin); moving ones are animated
+%     - table, attractor, executed path (blue) and nominal path (grey)
 %
-%   Si crear_html = true (por defecto) se genera ademas un .html con el
-%   .glb incrustado y el visor <model-viewer>: doble clic -> se abre en el
-%   navegador con camara orbital y boton de reproducir/pausar.
+%   If crear_html = true (default) an .html file is also generated with the
+%   .glb embedded and the <model-viewer> viewer: double click -> it opens in
+%   the browser with an orbit camera and a play/pause button.
 %
-%   Implementacion: escritor glTF 2.0 binario propio (no necesita
-%   toolboxes). Los eslabones son mallas rigidas cuyos nodos llevan
-%   animaciones de traslacion + rotacion (cuaterniones) muestreadas a 30 fps.
-%   El sistema de MATLAB (z hacia arriba) se convierte al de glTF (y hacia
-%   arriba) con un nodo raiz girado -90 grados en x.
+%   Implementation: own binary glTF 2.0 writer (no toolboxes needed). The
+%   links are rigid meshes whose nodes carry translation + rotation
+%   (quaternion) animations sampled at 30 fps. The MATLAB frame (z up) is
+%   converted to the glTF frame (y up) with a root node rotated -90 degrees
+%   about x.
 
 if nargin < 5, z_mesa = []; end
 if nargin < 6, X_ref = []; end
@@ -26,7 +26,7 @@ if nargin < 7, crear_html = true; end
 R_ESLABON = 0.06;  R_ARTIC = 0.065;  R_PINZA = 0.02;  R_PEDESTAL = 0.09;
 naranja = [1 0.55 0.1 1];  gris = [0.75 0.75 0.75 1];  oscuro = [0.3 0.3 0.3 1];
 
-%% Instantes muestreados (30 fps)
+%% Sampled instants (30 fps)
 t = res.t;
 nf = max(2, ceil((t(end) - t(1)) * 30) + 1);
 idx = unique(round(linspace(1, numel(t), nf)));
@@ -35,22 +35,22 @@ K = numel(idx);
 
 G = glb_nuevo();
 
-%% Mallas basicas
+%% Basic meshes
 [cx, cy, cz] = cylinder(1, 24);
 [sx, sy, sz] = sphere(16);
-m_cil  = {};                          % cilindro unidad (eje z, 0..1) con tapas
+m_cil  = {};                          % unit cylinder (z axis, 0..1) with caps
 m_cil{end+1} = {cx, cy, cz};
 [tx, ty] = meshgrid(linspace(0, 2*pi, 25), [0 1]);
-m_cil{end+1} = {cos(tx(1,:)).*[0;1], sin(tx(1,:)).*[0;1], zeros(2,25)};   % tapa inferior
-m_cil{end+1} = {cos(tx(1,:)).*[0;1], sin(tx(1,:)).*[0;1], ones(2,25)};    % tapa superior
+m_cil{end+1} = {cos(tx(1,:)).*[0;1], sin(tx(1,:)).*[0;1], zeros(2,25)};   % bottom cap
+m_cil{end+1} = {cos(tx(1,:)).*[0;1], sin(tx(1,:)).*[0;1], ones(2,25)};    % top cap
 
-%% Brazo: segmentos y articulaciones a lo largo del tiempo
+%% Arm: segments and joints over time
 O_k = zeros(3, robot.n + 2, K);
 for k = 1:K
     [~, O_k(:,:,k)] = puntos_brazo(robot, res.q(:,idx(k))', 1);
 end
 n = robot.n;
-segs = {};                                 % {i0, i1, radio, color}
+segs = {};                                 % {i0, i1, radius, colour}
 for j = 1:n
     if norm(O_k(:,j+1,1) - O_k(:,j,1)) > 1e-6
         segs(end+1,:) = {j, j+1, R_ESLABON, naranja}; %#ok<AGROW>
@@ -59,36 +59,36 @@ end
 segs(end+1,:) = {n+1, n+2, R_PINZA, oscuro};
 
 hijos = {};
-% pedestal (estatico)
+% pedestal (static)
 pb = O_k(:,1,1);
 [G, nd] = nodo_cilindro_estatico(G, m_cil, [pb(1:2); 0], pb, R_PEDESTAL, oscuro, 'pedestal');
 hijos{end+1} = nd;
-% eslabones animados
+% animated links
 for s = 1:size(segs,1)
     P0 = squeeze(O_k(:, segs{s,1}, :));
     P1 = squeeze(O_k(:, segs{s,2}, :));
     L  = norm(P1(:,1) - P0(:,1));
     mallas = escalar_mallas(m_cil, [segs{s,3} segs{s,3} L]);
-    [G, mi] = glb_malla(G, mallas, segs{s,4}, sprintf('eslabon_%d', s));
+    [G, mi] = glb_malla(G, mallas, segs{s,4}, sprintf('link_%d', s));
     Q = zeros(4, K);
     for k = 1:K
         Q(:,k) = quat_z_a(P1(:,k) - P0(:,k));
-        if k > 1 && dot(Q(:,k), Q(:,k-1)) < 0, Q(:,k) = -Q(:,k); end   % continuidad
+        if k > 1 && dot(Q(:,k), Q(:,k-1)) < 0, Q(:,k) = -Q(:,k); end   % continuity
     end
-    [G, nd] = glb_nodo(G, mi, P0(:,1), Q(:,1), sprintf('eslabon_%d', s));
+    [G, nd] = glb_nodo(G, mi, P0(:,1), Q(:,1), sprintf('link_%d', s));
     G = glb_animar(G, nd, tk, P0, Q);
     hijos{end+1} = nd; %#ok<AGROW>
 end
-% articulaciones (esferas animadas)
-[G, mi_art] = glb_malla(G, {{R_ARTIC*sx, R_ARTIC*sy, R_ARTIC*sz}}, gris, 'articulacion');
+% joints (animated spheres)
+[G, mi_art] = glb_malla(G, {{R_ARTIC*sx, R_ARTIC*sy, R_ARTIC*sz}}, gris, 'joint');
 for j = 2:n
     Pj = squeeze(O_k(:, j, :));
-    [G, nd] = glb_nodo(G, mi_art, Pj(:,1), [], sprintf('articulacion_%d', j-1));
+    [G, nd] = glb_nodo(G, mi_art, Pj(:,1), [], sprintf('joint_%d', j-1));
     G = glb_animar(G, nd, tk, Pj, []);
     hijos{end+1} = nd; %#ok<AGROW>
 end
 
-%% Obstaculos
+%% Obstacles
 for o = 1:numel(res.obstaculos)
     ob = res.obstaculos(o);
     movil = ~isempty(ob.mov) || any(ob.vel ~= 0);
@@ -96,7 +96,7 @@ for o = 1:numel(res.obstaculos)
     C = zeros(3, K);  Qo = zeros(4, K);
     for k = 1:K
         [C(:,k), ~, Rk] = estado_obstaculo(ob, t(idx(k)));
-        Qo(:,k) = rot2quat(Rk * ob.R');            % giro respecto a la pose inicial
+        Qo(:,k) = rot2quat(Rk * ob.R');            % rotation with respect to the initial pose
         if k > 1 && dot(Qo(:,k), Qo(:,k-1)) < 0, Qo(:,k) = -Qo(:,k); end
     end
     capas = {0, 0.9; ob.margen, 0.15};
@@ -114,27 +114,27 @@ for o = 1:numel(res.obstaculos)
     end
 end
 
-%% Mesa, atractor y trayectorias
+%% Table, attractor and paths
 if ~isempty(z_mesa)
     mesa = {{[-0.85 -0.25; -0.85 -0.25], [-0.6 -0.6; 0.6 0.6], z_mesa*ones(2)}};
-    [G, mi] = glb_malla(G, mesa, [0.85 0.8 0.7 1], 'mesa');
-    [G, nd] = glb_nodo(G, mi, [0;0;0], [], 'mesa');  hijos{end+1} = nd;
+    [G, mi] = glb_malla(G, mesa, [0.85 0.8 0.7 1], 'table');
+    [G, nd] = glb_nodo(G, mi, [0;0;0], [], 'table');  hijos{end+1} = nd;
 end
 r_att = 0.02;
-[G, mi] = glb_malla(G, {{r_att*sx, r_att*sy, r_att*sz}}, [1 0.9 0 1], 'atractor');
-[G, nd] = glb_nodo(G, mi, att(:), [], 'atractor');  hijos{end+1} = nd;
-[G, mi] = glb_linea(G, res.x, [0.1 0.3 1 1], 'trayectoria');
-[G, nd] = glb_nodo(G, mi, [0;0;0], [], 'trayectoria');  hijos{end+1} = nd;
+[G, mi] = glb_malla(G, {{r_att*sx, r_att*sy, r_att*sz}}, [1 0.9 0 1], 'attractor');
+[G, nd] = glb_nodo(G, mi, att(:), [], 'attractor');  hijos{end+1} = nd;
+[G, mi] = glb_linea(G, res.x, [0.1 0.3 1 1], 'path');
+[G, nd] = glb_nodo(G, mi, [0;0;0], [], 'path');  hijos{end+1} = nd;
 if ~isempty(X_ref)
     [G, mi] = glb_linea(G, X_ref, [0.4 0.4 0.4 1], 'nominal');
     [G, nd] = glb_nodo(G, mi, [0;0;0], [], 'nominal');  hijos{end+1} = nd;
 end
 
-%% Nodo raiz (z arriba -> y arriba) y escritura
+%% Root node (z up -> y up) and writing
 raiz = struct('name', 'escena', 'rotation', [-sqrt(0.5) 0 0 sqrt(0.5)], 'children', {hijos});
 G.nodes{end+1} = raiz;
 bytes = glb_escribir(G, numel(G.nodes) - 1, fichero);
-fprintf('  Exportado %s (%.0f kB, %d fotogramas)\n', fichero, numel(bytes)/1024, K);
+fprintf('  Exported %s (%.0f kB, %d frames)\n', fichero, numel(bytes)/1024, K);
 
 if crear_html
     titulo = '';
@@ -142,13 +142,13 @@ if crear_html
     try
         escribir_html(fichero, bytes, titulo);
     catch err
-        warning('No se pudo crear el visor HTML: %s', err.message);
+        warning('The HTML viewer could not be created: %s', err.message);
     end
 end
 end
 
 %% =========================================================================
-%  Construccion de la escena
+%  Scene construction
 %% =========================================================================
 function m = escalar_mallas(mallas, s)
 m = mallas;
@@ -164,7 +164,7 @@ L = norm(p1 - p0);
 end
 
 function q = rot2quat(R)
-% cuaternion [x y z w] de una matriz de rotacion
+% quaternion [x y z w] of a rotation matrix
 tr = trace(R);
 if tr > 0
     S = sqrt(tr + 1) * 2;
@@ -183,7 +183,7 @@ q = q / norm(q);
 end
 
 function q = quat_z_a(d)
-% cuaternion [x y z w] que lleva el eje z a la direccion d (arco minimo)
+% quaternion [x y z w] taking the z axis to direction d (shortest arc)
 d = d / max(norm(d), eps);
 c = d(3);
 if c < -1 + 1e-9
@@ -196,7 +196,7 @@ end
 end
 
 %% =========================================================================
-%  Escritor glTF 2.0 binario
+%  Binary glTF 2.0 writer
 %% =========================================================================
 function G = glb_nuevo()
 G.bin = uint8([]);
@@ -205,7 +205,7 @@ G.nodes = {}; G.samplers = {}; G.channels = {};
 end
 
 function [G, ia] = glb_accessor(G, data, ctype, tipo, target, minmax)
-% data: N x c (c = 1, 3 o 4)
+% data: N x c (c = 1, 3 or 4)
 switch ctype
     case 5126, raw = typecast(single(reshape(data', 1, [])), 'uint8');
     case 5125, raw = typecast(uint32(reshape(data', 1, [])), 'uint8');
@@ -226,7 +226,7 @@ ia = numel(G.accessors) - 1;
 end
 
 function [G, im] = glb_material(G, color, nombre)
-% glTF usa color LINEAL: se convierte desde sRGB (como se ven en MATLAB)
+% glTF uses LINEAR colour: converted from sRGB (as seen in MATLAB)
 lin = [color(1:3).^2.2, color(4)];
 pbr = struct('baseColorFactor', lin(:)', 'metallicFactor', 0.1, 'roughnessFactor', 0.6);
 mat = struct('name', nombre, 'pbrMetallicRoughness', pbr, 'doubleSided', true);
@@ -236,7 +236,7 @@ im = numel(G.materials) - 1;
 end
 
 function [G, imesh] = glb_malla(G, rejillas, color, nombre)
-% rejillas: cell de {X,Y,Z} (como los de surf) -> triangulos con normales
+% rejillas: cell of {X,Y,Z} grids (as in surf) -> triangles with normals
 V = []; F = [];
 for r = 1:numel(rejillas)
     X = rejillas{r}{1}; Y = rejillas{r}{2}; Z = rejillas{r}{3};
@@ -248,12 +248,12 @@ for r = 1:numel(rejillas)
     c = sub2ind([nr nc], I(:)+1, J(:)+1);  d = sub2ind([nr nc], I(:), J(:)+1);
     F = [F; base + [a b c; a c d]]; %#ok<AGROW>
 end
-% quitar triangulos degenerados (polos de las esferas, tapas)
+% remove degenerate triangles (sphere poles, caps)
 e1 = V(F(:,2),:) - V(F(:,1),:);  e2 = V(F(:,3),:) - V(F(:,1),:);
 An = cross(e1, e2, 2);
 F = F(sqrt(sum(An.^2, 2)) > 1e-12, :);
 An = An(sqrt(sum(An.^2, 2)) > 1e-12, :);
-% normales por vertice (media de las caras)
+% per-vertex normals (average of the faces)
 Nv = zeros(size(V));
 for k = 1:3
     for c = 1:3
@@ -261,7 +261,7 @@ for k = 1:3
     end
 end
 nn = sqrt(sum(Nv.^2, 2));
-sin_cara = nn < eps;                        % vertices sin caras (polos degenerados)
+sin_cara = nn < eps;                        % vertices without faces (degenerate poles)
 Nv(sin_cara, :) = repmat([0 0 1], sum(sin_cara), 1);
 nn(sin_cara) = 1;
 Nv = Nv ./ repmat(nn, 1, 3);
@@ -320,25 +320,25 @@ if ~isempty(G.channels)
     J.animations = {struct('name', 'simulacion', 'samplers', {G.samplers}, 'channels', {G.channels})};
 end
 txt = uint8(jsonencode(J));
-txt = [txt, uint8(32*ones(1, mod(-numel(txt), 4)))];     % relleno con espacios
+txt = [txt, uint8(32*ones(1, mod(-numel(txt), 4)))];     % padding with spaces
 bin = G.bin;
 total = 12 + 8 + numel(txt) + 8 + numel(bin);
 bytes = [typecast(uint32([1179937895 2 total]), 'uint8'), ...   % 'glTF', version 2
-         typecast(uint32([numel(txt) 1313821514]), 'uint8'), txt, ...   % chunk JSON
-         typecast(uint32([numel(bin) 5130562]), 'uint8'), bin];         % chunk BIN
+         typecast(uint32([numel(txt) 1313821514]), 'uint8'), txt, ...   % JSON chunk
+         typecast(uint32([numel(bin) 5130562]), 'uint8'), bin];         % BIN chunk
 fid = fopen(fichero, 'w');
 fwrite(fid, bytes, 'uint8');
 fclose(fid);
 end
 
 %% =========================================================================
-%  Visor HTML (model-viewer)
+%  HTML viewer (model-viewer)
 %% =========================================================================
 function escribir_html(fichero, bytes, titulo)
 [d, nombre] = fileparts(fichero);
 if isempty(titulo), titulo = nombre; end
 b64 = matlab.net.base64encode(bytes);
-html = sprintf(['<!doctype html>\n<html lang="es"><head><meta charset="utf-8">\n' ...
+html = sprintf(['<!doctype html>\n<html lang="en"><head><meta charset="utf-8">\n' ...
  '<meta name="viewport" content="width=device-width, initial-scale=1">\n' ...
  '<title>%s</title>\n' ...
  '<script type="module" src="https://unpkg.com/@google/model-viewer@3.5.0/dist/model-viewer.min.js"></script>\n' ...
@@ -346,13 +346,13 @@ html = sprintf(['<!doctype html>\n<html lang="es"><head><meta charset="utf-8">\n
  'model-viewer{width:100%%;height:calc(100%% - 48px)}' ...
  '#barra{height:48px;display:flex;gap:12px;align-items:center;padding:0 16px;background:#fff;border-bottom:1px solid #ddd}' ...
  'button{padding:6px 14px}</style></head><body>\n' ...
- '<div id="barra"><b>%s</b><button id="play">Pausa</button>' ...
- '<label>Velocidad <select id="vel"><option>0.25</option><option>0.5</option><option selected>1</option><option>2</option></select></label>' ...
- '<span style="color:#666">Arrastra para girar &middot; rueda para zoom &middot; clic derecho para desplazar</span></div>\n' ...
+ '<div id="barra"><b>%s</b><button id="play">Pause</button>' ...
+ '<label>Speed <select id="vel"><option>0.25</option><option>0.5</option><option selected>1</option><option>2</option></select></label>' ...
+ '<span style="color:#666">Drag to rotate &middot; wheel to zoom &middot; right click to pan</span></div>\n' ...
  '<model-viewer id="mv" src="data:model/gltf-binary;base64,%s" camera-controls autoplay ' ...
  'shadow-intensity="0.6" exposure="1.1" camera-orbit="-60deg 70deg auto" interaction-prompt="none"></model-viewer>\n' ...
  '<script>const mv=document.getElementById("mv"),b=document.getElementById("play");' ...
- 'b.onclick=()=>{if(mv.paused){mv.play();b.textContent="Pausa"}else{mv.pause();b.textContent="Reproducir"}};' ...
+ 'b.onclick=()=>{if(mv.paused){mv.play();b.textContent="Pause"}else{mv.pause();b.textContent="Play"}};' ...
  'document.getElementById("vel").onchange=e=>{mv.timeScale=parseFloat(e.target.value)};</script>\n' ...
  '</body></html>\n'], titulo, titulo, b64);
 fid = fopen(fullfile(d, [nombre '.html']), 'w');

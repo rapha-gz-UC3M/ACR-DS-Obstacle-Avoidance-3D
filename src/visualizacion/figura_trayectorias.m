@@ -1,14 +1,14 @@
 function resumen = figura_trayectorias(f, att, obstaculos, x0s, etiquetas, v_max, titulo, opciones)
-%FIGURA_TRAYECTORIAS DS nominal vs DS modulado desde varios puntos iniciales (requisito 2.4).
+%FIGURA_TRAYECTORIAS Nominal DS vs modulated DS from several starting points (requirement 2.4).
 %
 %   resumen = figura_trayectorias(f, att, obstaculos, x0s, etiquetas, v_max, titulo, opciones)
 %
-%   opciones: (opcional) se pasan a ds_modulado (p.ej. .metodo = 'OEM').
+%   opciones: (optional) passed on to ds_modulado (e.g. .metodo = 'OEM').
 %
-%   Dibuja en 3D: atractor, superficie de los obstaculos (y su margen), las
-%   trayectorias del DS SIN modular (discontinuas) y MODULADO (continuas)
-%   desde cada punto de x0s, y una vista lateral. Devuelve, para cada
-%   trayectoria, el minimo de Gamma (real) y si llega al atractor.
+%   Draws in 3D: attractor, obstacle surfaces (and their margin), the
+%   trajectories of the UNMODULATED DS (dashed) and the MODULATED one (solid)
+%   from each point in x0s, and a side view. Returns, for each
+%   trajectory, the minimum of Gamma (real) and whether it reaches the attractor.
 
 if nargin < 8, opciones = struct(); end
 ds_nom = @(x,t) ds_modulado(x, t, f, [], v_max);
@@ -50,16 +50,16 @@ for vista = 1:2
     camlight headlight; lighting gouraud;
 end
 subplot(1,2,1); view(-140, 22);
-title({titulo, 'DS nominal: discontinua | DS modulado: continua'});
+title({titulo, 'Nominal DS: dashed | Modulated DS: solid'});
 legend(hl, etiquetas, 'Location', 'eastoutside');
-% vista lateral perpendicular a la direccion media inicio -> atractor
+% side view perpendicular to the mean start -> attractor direction
 d = att - mean(x0s, 2);
 subplot(1,2,2); view(atan2d(d(2), d(1)) + 90, 0);
-title('Vista lateral');
+title('Side view');
 
 fprintf('%s\n', titulo);
 for i = 1:n0
-    fprintf('  %-14s  Gamma min: nominal %6.2f | modulado %6.2f | llega al atractor: %d\n', ...
+    fprintf('  %-14s  Gamma min: nominal %6.2f | modulated %6.2f | reaches the attractor: %d\n', ...
         etiquetas{i}, resumen(i).Gmin_nom, resumen(i).Gmin_mod, resumen(i).llega);
 end
 end

@@ -1,8 +1,8 @@
 function e_o = error_orientacion(R_d, R)
-%ERROR_ORIENTACION Error de orientacion como vector eje*angulo (en mundo).
-%   e_o = theta * k   con  R_d R' = Rot(k, theta)
-%   Valido para cualquier angulo < pi (no tiene la singularidad de usar
-%   solo la parte antisimetrica).
+%ERROR_ORIENTACION Orientation error as an axis*angle vector (world frame).
+%   e_o = theta * k   with  R_d R' = Rot(k, theta)
+%   Valid for any angle < pi (it does not have the singularity of using
+%   only the skew-symmetric part).
 Re = R_d * R';
 c  = (trace(Re) - 1) / 2;
 c  = min(max(c, -1), 1);

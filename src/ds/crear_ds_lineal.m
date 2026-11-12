@@ -1,23 +1,23 @@
 function model = crear_ds_lineal(att, A)
-%CREAR_DS_LINEAL DS lineal globalmente estable  x_dot = A (x - x*).
+%CREAR_DS_LINEAL Globally stable linear DS  x_dot = A (x - x*).
 %
 %   model = crear_ds_lineal(att, A)
 %
-%   Prueba ANALITICA de estabilidad (Lyapunov):
-%     V(x) = (x - x*)'(x - x*)  > 0  para x ~= x*
-%     V_dot = (x - x*)'(A + A')(x - x*) < 0   si  A + A' < 0  (def. negativa)
-%   -> x* es globalmente asintoticamente estable.
+%   ANALYTICAL stability proof (Lyapunov):
+%     V(x) = (x - x*)'(x - x*)  > 0  for x ~= x*
+%     V_dot = (x - x*)'(A + A')(x - x*) < 0   if  A + A' < 0  (negative definite)
+%   -> x* is globally asymptotically stable.
 %
-%   Se guarda con el mismo formato que el LPV-DS (una sola componente,
-%   gamma_1(x) = 1, b_1 = -A x*) para reutilizar lpv_ds y todo lo demas.
+%   Stored in the same format as the LPV-DS (a single component,
+%   gamma_1(x) = 1, b_1 = -A x*) so that lpv_ds and everything else is reused.
 
 if nargin < 2
-    % parte simetrica -I (convergencia) + parte antisimetrica (giro suave)
+    % symmetric part -I (convergence) + skew-symmetric part (gentle swirl)
     A = -[1.0  0.3  0  ;
          -0.3  1.0  0.2;
           0   -0.2  1.0];
 end
-assert(all(eig(A + A') < 0), 'A + A'' debe ser definida negativa');
+assert(all(eig(A + A') < 0), 'A + A'' must be negative definite');
 
 model = struct();
 model.ds_gmm = struct('Mu', att(:), 'Sigma', eye(3), 'Priors', 1);
